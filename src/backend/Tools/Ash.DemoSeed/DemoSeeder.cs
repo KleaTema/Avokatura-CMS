@@ -66,9 +66,10 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     {
         var realNow = DateTime.UtcNow;
         _today = TiraneTime.DateOf(realNow);
-        if (_today < new DateOnly(2026, 11, 21))
+        if (_today < new DateOnly(2026, 11, 23))
         {
-            throw new InvalidOperationException("The demo timeline runs until 20.11.2026: run the seed on a later day.");
+            // the last timeline step is 22.11; the upcoming hearings are planned "yesterday", after it
+            throw new InvalidOperationException("The demo timeline runs until 22.11.2026: run the seed on 23.11.2026 or later.");
         }
 
         var started = clock.UtcNow;
@@ -83,9 +84,12 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
             await run();
         }
 
-        // the real "now": this week's and next week's hearings, the chats, every bell at 0
+        // this week's and next week's hearings, planned yesterday afternoon (none created "today"); then the real
+        // "now": the chats, every bell at 0
+        clock.Set(TiraneOn(_today.AddDays(-1), 16, 0));
+        await UpcomingHearingsAsync();
         clock.Set(realNow);
-        await NowAsync();
+        await ChatsAsync();
         await MarkAllReadAsync();
 
         var result = _cases.Values
@@ -537,9 +541,9 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
 
     // ---------------------------------------------------------------- now
 
-    private async Task NowAsync()
+    private async Task UpcomingHearingsAsync()
     {
-        log.WriteLine($"Today ({_today:dd.MM.yyyy}): hearings of this week and next week, chats");
+        log.WriteLine($"  {_today.AddDays(-1):dd.MM.yyyy} hearings of this week and next week");
         var thisWeek1 = WorkingDay(_today, 1);
         var thisWeek2 = WorkingDay(_today, 2);
         var nextWeek = NextMonday(_today);
@@ -549,7 +553,11 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
         await Hearing("C9", Kryetar, TiraneOn(nextWeek.AddDays(1), 9, 30), "GJYQESORE", "Shqyrtimi i ankimit në seancë publike.");
         await Hearing("D", AvokatDr, TiraneOn(nextWeek.AddDays(2), 9, 30), "GJYQESORE", "Dëgjimi i palëve dhe i dëshmitarëve.");
         await Hearing("C4", Sekondar, TiraneOn(nextWeek.AddDays(3), 13, 0), "GJYQESORE", "Seanca e radhës pas shtyrjes.");
+    }
 
+    private async Task ChatsAsync()
+    {
+        log.WriteLine($"Today ({_today:dd.MM.yyyy}): chats");
         await Chat("C3", [
             (Avokat1, "Kam përgatitur prapësimet për seancën e radhës; ju lutem rishikojini deri nesër."),
             (Sekondar, "I pashë. Shtova argumentin për afatin e ankimit administrativ."),

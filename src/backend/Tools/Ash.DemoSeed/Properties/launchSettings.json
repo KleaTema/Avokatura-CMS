@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Ash.DemoSeed": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

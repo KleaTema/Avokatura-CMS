@@ -35,6 +35,7 @@ public static class DemoSeedProgram
         await using var host = new DemoSeedHost(clock);
         var configuration = host.Services.GetRequiredService<IConfiguration>();
         var connection = configuration.GetConnectionString("App");
+        await output.WriteLineAsync(await DemoSeedGuard.DescribeAsync(environment, connection));
         if (DemoSeedGuard.Connection(connection) is { } notLocal)
         {
             await output.WriteLineAsync(notLocal);
@@ -68,7 +69,27 @@ internal sealed class DemoSeedHost(DemoClock clock) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseContentRoot(ApiContentRoot());
         builder.ConfigureServices(services => DemoSeedServices.Configure(services, clock));
+    }
+
+    /// <summary>
+    /// The API project's folder (src/backend/Host/Ash.Api), found upwards from the seed's output folder: the factory's
+    /// own guess (solution folder + assembly name = src/backend/Ash.Api) does not exist, and the API's appsettings are
+    /// read from the content root.
+    /// </summary>
+    private static string ApiContentRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "Host", "Ash.Api");
+            if (File.Exists(Path.Combine(candidate, "Ash.Api.csproj")))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DirectoryNotFoundException("src/backend/Host/Ash.Api not found above " + AppContext.BaseDirectory);
     }
 }
 
@@ -91,6 +112,32 @@ public static class DemoSeedGuard
         return server is "localhost" or "127.0.0.1" or "::1"
             ? null
             : $"The demo seed runs only against localhost (ConnectionStrings:App points to {server}).";
+    }
+
+    /// <summary>The start-up line: environment, DB host, port, database, user (never the password), cases now.</summary>
+    public static async Task<string> DescribeAsync(string? environment, string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return $"Environment: {environment ?? "not set"}; ConnectionStrings:App: not set";
+        }
+
+        var b = new MySqlConnectionStringBuilder(connectionString);
+        string cases;
+        try
+        {
+            await using var connection = new MySqlConnection(connectionString);
+            await connection.OpenAsync();
+            await using var command = new MySqlCommand("SELECT COUNT(*) FROM ash_core.cases", connection);
+            cases = Convert.ToInt64(await command.ExecuteScalarAsync()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        catch (MySqlException e)
+        {
+            cases = $"unknown ({e.Message})";
+        }
+
+        return $"Environment: {environment}; DB host: {b.Server}; port: {b.Port}; database: {b.Database}; " +
+               $"user: {b.UserID}; ash_core.cases: {cases}";
     }
 
     public static async Task<string?> EmptyAsync(string connectionString)

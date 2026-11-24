@@ -58,6 +58,7 @@ public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTes
         // registrations spread over Aug–Nov 2026 on the controlled clock
         (await Count("FROM ash_core.cases WHERE registered_at < '2026-09-01'")).ShouldBeGreaterThan(0L);
         (await Count("FROM ash_core.dossiers WHERE opened_at < '2026-09-01'")).ShouldBeGreaterThan(0L); // a column default: SET TIMESTAMP
+        (await Count("FROM ash_core.case_hearings WHERE DATE(created_at) = UTC_DATE()")).ShouldBe(0L); // upcoming ones: planned yesterday
 
         // every case has history; every bell starts at 0; no statistics year frozen
         (await Count("FROM ash_core.cases c WHERE NOT EXISTS (SELECT 1 FROM ash_core.case_history_events h WHERE h.case_id = c.id)")).ShouldBe(0L);
