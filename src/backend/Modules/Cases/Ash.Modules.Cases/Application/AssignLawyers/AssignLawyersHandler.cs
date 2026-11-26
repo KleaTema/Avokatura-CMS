@@ -93,6 +93,27 @@ internal sealed class AssignLawyersHandler(
             errors.Add("secondaryUserPublicId", secondaryError);
         }
 
+        // feedback 26.11.2026 item 1b: after the primary was revoked / returned the secondary stays on the REGISTERED
+        // case — the Kryetar assigns only the new primary (the same secondary, or none, in the request)
+        var keptSecondary = await db.CaseAssignments.AsNoTracking()
+            .Where(a => a.CaseId == c.Id && a.EndedAt == null && a.CaseRole == CaseAssignmentRow.SecondaryLawyer)
+            .Select(a => (uint?)a.UserId)
+            .FirstOrDefaultAsync(ct);
+        if (keptSecondary is { } kept)
+        {
+            if (primary is not null && primary.UserId == kept)
+            {
+                errors.Add("primaryUserPublicId", "Ky avokat është avokati sekondar i çështjes.");
+            }
+
+            if (secondary is not null && secondary.UserId != kept)
+            {
+                errors.Add("secondaryUserPublicId", "Çështja ka tashmë avokat sekondar.");
+            }
+
+            secondary = null;
+        }
+
         if (errors.Any)
         {
             return errors.ToError(AssignLawyersValidator.InvalidMessage);

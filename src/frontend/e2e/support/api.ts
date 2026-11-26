@@ -156,7 +156,11 @@ export async function addAssistant(caseId: string, assistant: string, primary: s
 /** Task 053q: the primary lawyer removes the assistant from the case. */
 export async function removeAssistant(caseId: string, assistant: string, primary: string): Promise<void> {
   const rowVersion = await caseRowVersion(caseId, primary)
-  await ok('DELETE', `/api/cases/${caseId}/assistants/${await publicIdOf(assistant)}?rowVersion=${rowVersion}`, primary)
+  await ok(
+    'DELETE',
+    `/api/cases/${caseId}/assistants/${await publicIdOf(assistant)}?rowVersion=${rowVersion}&reason=${encodeURIComponent('Ndryshim i ekipit')}`,
+    primary,
+  )
 }
 
 /** Task 040: the user starts with no unread notifications (the bell then counts only what the test causes). */

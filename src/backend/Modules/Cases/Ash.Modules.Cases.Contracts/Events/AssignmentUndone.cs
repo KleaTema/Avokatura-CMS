@@ -1,0 +1,32 @@
+using Ash.SharedKernel.Events;
+
+namespace Ash.Modules.Cases.Contracts.Events;
+
+/// <summary>
+/// Client feedback 26.11.2026, item 1: an assignment was undone by the one who made it (<see cref="Returned"/> = false,
+/// "Anulo caktimin") or given back by the one who held it (true, "Ktheje çështjen" / "Ktheje te Protokolli" /
+/// "Ktheje delegimin"), with the reason. Handlers run in the same transaction; the notifications are pushed after the
+/// commit. <see cref="RecipientUserPublicIds"/> is the counterpart chosen by the Cases module: on an undo the
+/// assignee; on a return the one who made the assignment and the office's Kryetar (the actor is never notified).
+/// </summary>
+public sealed record AssignmentUndone(
+    Guid CasePublicId,
+    string Kind,
+    bool Returned,
+    string ActorName,
+    string Reason,
+    IReadOnlyList<Guid> RecipientUserPublicIds) : IEvent
+{
+    /// <summary>The office routing: the Kryetar returned the case to the Protokoll.</summary>
+    public const string Office = "OFFICE";
+    public const string Primary = "PRIMARY";
+    public const string Secondary = "SECONDARY";
+    public const string Assistant = "ASSISTANT";
+    public const string Delegation = "DELEGATION";
+}
+
+/// <summary>
+/// The Protokoll corrected the office of a case the Kryetar returned: the new office's Kryetar receives it (notified as
+/// a new registration).
+/// </summary>
+public sealed record CaseOfficeChanged(Guid CasePublicId, long OfficeId, Guid HeadUserPublicId) : IEvent;

@@ -23,6 +23,7 @@ internal sealed class GetCaseHandler(
     IReferenceData reference,
     IUserDirectory users,
     IInstitutionDirectory institutions,
+    IOfficeDirectory offices,
     IDocumentService documents,
     RecordDecision.DecisionSupport decisions,
     IAuditLog audit,
@@ -79,10 +80,23 @@ internal sealed class GetCaseHandler(
             (await documents.CountsByCaseAsync([caseId], ct)).GetValueOrDefault(caseId),
             decision is null ? null : await DecisionAsync(decision, ct),
             await LevelsAsync(c, ct),
-            permissions.Order(StringComparer.Ordinal).ToList());
+            permissions.Order(StringComparer.Ordinal).ToList(),
+            await ReturnedAsync(c, ct));
 
         audit.Record(AuditActions.CaseView, "CASE", caseId, caseId);
         return response;
+    }
+
+    private async Task<ReturnedToRegistryView?> ReturnedAsync(Case c, CancellationToken ct)
+    {
+        if (c.ReturnedToRegistryAt is not { } at || c.ReturnedToRegistryBy is not { } by)
+        {
+            return null;
+        }
+
+        var name = (await users.GetRefsAsync([(long)by], ct)).GetValueOrDefault(by)?.Name ?? string.Empty;
+        var office = (await offices.GetByIdAsync(c.OfficeId, ct))?.Name ?? string.Empty;
+        return new ReturnedToRegistryView(at, name, c.ReturnNote ?? string.Empty, office);
     }
 
     private async Task<CaseData> DataAsync(Case c, IReadOnlyDictionary<long, UserRef> people, CancellationToken ct)

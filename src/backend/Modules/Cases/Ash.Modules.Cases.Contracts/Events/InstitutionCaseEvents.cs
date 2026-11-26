@@ -15,5 +15,8 @@ public sealed record JuristAssigned(
 /// </summary>
 public sealed record CaseDelegated(Guid CasePublicId, Guid InstitutionPublicId, string Mode) : IEvent;
 
-/// <summary>The delegation ended: the institution monitors the case again. Notified like <see cref="CaseDelegated"/>.</summary>
-public sealed record CaseUndelegated(Guid CasePublicId, Guid InstitutionPublicId) : IEvent;
+/// <summary>
+/// The delegation ended: the institution monitors the case again. Notified like <see cref="CaseDelegated"/>, with the
+/// lawyer's reason (feedback 26.11.2026 item 1); null when the institution gave it back (AssignmentUndone tells the lawyer).
+/// </summary>
+public sealed record CaseUndelegated(Guid CasePublicId, Guid InstitutionPublicId, string? Reason = null) : IEvent;

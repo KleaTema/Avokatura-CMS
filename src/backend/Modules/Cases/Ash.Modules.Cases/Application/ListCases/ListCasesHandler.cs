@@ -65,7 +65,9 @@ public sealed record CaseListItem(
     /// </summary>
     bool AwaitingNextLevel,
     /// <summary>The code of the next level when this level was continued (the chip "Vazhduar në …/N").</summary>
-    string? ContinuedToCode);
+    string? ContinuedToCode,
+    /// <summary>Feedback 26.11.2026 item 1a: the Kryetar returned it to the Protokoll (the chip "Kthyer nga Kryetari").</summary>
+    bool ReturnedToRegistry);
 
 /// <summary>
 /// The case list (task 019): one endpoint, a tab per kind of user, keyset paging. A tab the user may not use → 403;
@@ -163,7 +165,7 @@ internal sealed class ListCasesHandler(
             items.Add(new CaseListItem(c.PublicId, c.CaseCode, c.ActNumber, court?.Name ?? string.Empty,
                 lawyers.GetValueOrDefault(c.Id), c.Priority, c.LifecycleStatus, c.NextHearingAt, c.IsSuspended,
                 c.RegisteredAt, c.ClosedAt, c.NextHearingAt < clock.UtcNow, archived.Contains(c.DossierId),
-                awaiting.Contains(c.Id), ContinuedTo(c)));
+                awaiting.Contains(c.Id), ContinuedTo(c), c.ReturnedToRegistryAt is not null));
         }
 
         var next = hasMore ? CaseListQueryBuilder.CursorAfter(rows[^1], filter.Sort).Encode(filter) : null;

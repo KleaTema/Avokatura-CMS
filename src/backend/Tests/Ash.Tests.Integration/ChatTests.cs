@@ -533,7 +533,7 @@ public class ChatTests(MySqlFixture db) : IntegrationTest(db)
         // task 053q: the primary lawyer removes the assistant from the case
         var ndihmesId = await PublicIdOf("users", s.User("ndihmes").Id);
         var rowVersion = Convert.ToUInt32(await Scalar($"SELECT row_version FROM cases WHERE id = {s.ActiveCaseId}"));
-        var removed = await avokat1.DeleteAsync($"/api/cases/{casePublicId}/assistants/{ndihmesId}?rowVersion={rowVersion}", Ct);
+        var removed = await avokat1.DeleteAsync($"/api/cases/{casePublicId}/assistants/{ndihmesId}?rowVersion={rowVersion}&reason=Ndryshim", Ct);
         removed.StatusCode.ShouldBe(HttpStatusCode.OK, await removed.Content.ReadAsStringAsync(Ct));
 
         var list = await ParticipantList(avokat1, conversation);

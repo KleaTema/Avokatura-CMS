@@ -28,6 +28,10 @@ const ACTIONS: { permission: string | string[]; buttons: (page: Page) => Locator
   { permission: 'case.change_judge', buttons: (p) => [p.getByRole('button', { name: 'Ndrysho: Gjyqtari' })] },
   { permission: 'case.change_object', buttons: (p) => [p.getByRole('button', { name: 'Ndrysho: Objekti' })] },
   { permission: 'institution.assign_jurist', buttons: (p) => [p.getByRole('button', { name: /^Cakto juristin/ })] },
+  // feedback 26.11.2026 item 1: undo / return
+  { permission: 'assignment.return', buttons: (p) => [p.getByRole('button', { name: 'Ktheje çështjen', exact: true })] },
+  { permission: 'case.return_to_registry', buttons: (p) => [p.getByRole('button', { name: 'Ktheje te Protokolli', exact: true })] },
+  { permission: 'assignment.revoke', buttons: (p) => [p.getByRole('button', { name: /^Anulo caktimin e / }).first()] },
 ]
 
 const PEOPLE = [USERS.protokoll, USERS.avokat1, USERS.avokat2, USERS.kryetar, USERS.monitor]

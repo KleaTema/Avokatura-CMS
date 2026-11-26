@@ -49,6 +49,11 @@ public static class HistoryEventCodes
         HistoryEventType.HandoffCancelled => "HANDOFF_CANCELLED",
         HistoryEventType.SupervisionStarted => "SUPERVISION_STARTED",
         HistoryEventType.SupervisionEnded => "SUPERVISION_ENDED",
+        HistoryEventType.AssignmentRevoked => "ASSIGNMENT_REVOKED",
+        HistoryEventType.AssignmentReturned => "ASSIGNMENT_RETURNED",
+        HistoryEventType.ReturnedToRegistry => "RETURNED_TO_REGISTRY",
+        HistoryEventType.OfficeChanged => "OFFICE_CHANGED",
+        HistoryEventType.DelegationReturned => "DELEGATION_RETURNED",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unmapped history event type."),
     };
 }

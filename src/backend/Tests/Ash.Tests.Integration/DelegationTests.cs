@@ -203,7 +203,8 @@ public class DelegationTests(MySqlFixture db) : IntegrationTest(db)
         (await Delegate(secondary, id, caseId, ministry)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         // nothing to undelegate
-        var undelegate = await primary.PostAsJsonAsync($"/api/cases/{id}/undelegate", new { rowVersion = await RowVersion(caseId) }, Ct);
+        var undelegate = await primary.PostAsJsonAsync($"/api/cases/{id}/undelegate",
+            new { reason = "Gabim", rowVersion = await RowVersion(caseId) }, Ct);
         undelegate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await Json(undelegate)).GetProperty("code").GetString().ShouldBe("case.not_delegated");
 

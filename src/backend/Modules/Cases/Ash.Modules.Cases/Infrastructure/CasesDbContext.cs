@@ -70,6 +70,9 @@ public sealed class CasesDbContext(IUnitOfWork unitOfWork) : ModuleDbContextBase
             b.Property(x => x.NextHearingAt).HasColumnName("next_hearing_at");
             b.Property(x => x.LastHearingId).HasColumnName("last_hearing_id");
             b.Property(x => x.RegisteredBy).HasColumnName("registered_by");
+            b.Property(x => x.ReturnedToRegistryAt).HasColumnName("returned_to_registry_at");
+            b.Property(x => x.ReturnedToRegistryBy).HasColumnName("returned_to_registry_by");
+            b.Property(x => x.ReturnNote).HasColumnName("return_note");
             b.Property(x => x.RegisteredAt).HasColumnName("registered_at");
             b.Property(x => x.AssignedAt).HasColumnName("assigned_at");
             b.Property(x => x.ClosedAt).HasColumnName("closed_at");
@@ -127,6 +130,8 @@ public sealed class CasesDbContext(IUnitOfWork unitOfWork) : ModuleDbContextBase
             b.Property(x => x.StartedBy).HasColumnName("started_by");
             b.Property(x => x.EndedAt).HasColumnName("ended_at");
             b.Property(x => x.EndedBy).HasColumnName("ended_by");
+            b.Property(x => x.EndReason).HasColumnName("end_reason");
+            b.Property(x => x.EndNote).HasColumnName("end_note");
         });
 
         // task 053d (script 022): a Kryetar supervises a lawyer's cases or one case
@@ -159,6 +164,7 @@ public sealed class CasesDbContext(IUnitOfWork unitOfWork) : ModuleDbContextBase
             b.Property(x => x.EndedAt).HasColumnName("ended_at");
             b.Property(x => x.EndedBy).HasColumnName("ended_by");
             b.Property(x => x.EndReason).HasColumnName("end_reason");
+            b.Property(x => x.EndNote).HasColumnName("end_note");
             // assistant_link_id (task 053e) is unused since script 036: no longer mapped
         });
 
@@ -318,6 +324,10 @@ public sealed class Case
     /// <summary>Derived: the HELD hearing with the latest scheduled_at — its description feeds the reports.</summary>
     public ulong? LastHearingId { get; set; }
     public uint RegisteredBy { get; set; }
+    /// <summary>Script 038: the office Kryetar returned the REGISTERED case to the Protokoll (wrong office); cleared when the office is corrected.</summary>
+    public DateTime? ReturnedToRegistryAt { get; set; }
+    public uint? ReturnedToRegistryBy { get; set; }
+    public string? ReturnNote { get; set; }
     public DateTime RegisteredAt { get; set; }
     /// <summary>First primary lawyer assigned: the start of the 30-day reminder.</summary>
     public DateTime? AssignedAt { get; set; }
@@ -411,6 +421,9 @@ public sealed class CaseInstitution
     /// <summary>Null = the link is active (one active link per case and institution, unique key).</summary>
     public DateTime? EndedAt { get; set; }
     public uint? EndedBy { get; set; }
+    /// <summary>Script 038: an ended DELEGATED link — REVOKED (the lawyer cancelled) or RETURNED (the institution).</summary>
+    public string? EndReason { get; set; }
+    public string? EndNote { get; set; }
 }
 
 public sealed class CaseHistoryEvent
@@ -433,6 +446,10 @@ public sealed class CaseAssignmentRow
     public const string InstitutionJurist = "INSTITUTION_JURIST";
     public const string Transferred = "TRANSFERRED";
     public const string Removed = "REMOVED";
+    /// <summary>Feedback 26.11.2026 item 1 (script 038): undone by the one who assigned it, with a reason.</summary>
+    public const string Revoked = "REVOKED";
+    /// <summary>Given back by the assignee, with a reason.</summary>
+    public const string Returned = "RETURNED";
 
     public ulong Id { get; set; }
     public ulong CaseId { get; set; }
@@ -443,8 +460,10 @@ public sealed class CaseAssignmentRow
     public DateTime AssignedAt { get; set; }
     public DateTime? EndedAt { get; set; }
     public uint? EndedBy { get; set; }
-    /// <summary>TRANSFERRED | REMOVED | CASE_CLOSED; set together with EndedAt (ck_ca_end).</summary>
+    /// <summary>TRANSFERRED | REMOVED | CASE_CLOSED | REVOKED | RETURNED; set together with EndedAt (ck_ca_end).</summary>
     public string? EndReason { get; set; }
+    /// <summary>The reason given for REVOKED / RETURNED (1–500 characters).</summary>
+    public string? EndNote { get; set; }
 }
 
 /// <summary>Vendimi of a level (1:1 with the case). Read here for the case page; written by the decision task.</summary>

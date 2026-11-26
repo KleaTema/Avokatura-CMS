@@ -21,8 +21,12 @@ internal sealed class ChatCaseEvents(IUnitOfWork core, ICaseLookup cases, ChatPa
     IEventHandler<InstitutionUnlinked>,
     IEventHandler<CaseDelegated>,
     IEventHandler<CaseUndelegated>,
+    IEventHandler<AssignmentUndone>,
     IEventHandler<DossierArchived>
 {
+    // feedback 26.11.2026 item 1: an undone / returned assignment changes the team as well
+    public Task HandleAsync(AssignmentUndone e, CancellationToken ct = default) => AfterCommit(e.CasePublicId, ct);
+
     public Task HandleAsync(LawyerAssigned e, CancellationToken ct = default) => AfterCommit(e.CasePublicId, ct);
     public Task HandleAsync(LawyerTransferred e, CancellationToken ct = default) => AfterCommit(e.CasePublicId, ct);
     public Task HandleAsync(AssistantAssigned e, CancellationToken ct = default) => AfterCommit(e.CasePublicId, ct);

@@ -33,11 +33,24 @@ public static class AssistantValidator
         return errors.Any ? errors.ToError(InvalidMessage) : null;
     }
 
-    public static Error? ValidateRemove(uint? rowVersion) =>
-        rowVersion is null
-            ? Error.ValidationFields(InvalidMessage, new Dictionary<string, string[]>
-            {
-                ["rowVersion"] = ["Mungon versioni i çështjes. Rifreskoni faqen."]
-            })
-            : null;
+    /// <summary>Feedback 26.11.2026 item 1: the removal needs its reason (1–500 characters).</summary>
+    public static Error? ValidateRemove(uint? rowVersion, string? reason)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            errors["reason"] = ["Arsyeja është e detyrueshme."];
+        }
+        else if (reason.Trim().Length > 500)
+        {
+            errors["reason"] = ["Arsyeja mund të ketë deri në 500 karaktere."];
+        }
+
+        if (rowVersion is null)
+        {
+            errors["rowVersion"] = ["Mungon versioni i çështjes. Rifreskoni faqen."];
+        }
+
+        return errors.Count > 0 ? Error.ValidationFields(InvalidMessage, errors) : null;
+    }
 }

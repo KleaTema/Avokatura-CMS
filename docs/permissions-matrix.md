@@ -46,6 +46,11 @@ Columns, the case each one is checked on:
 | `decision.record` Record / complete the decision | ● | ● | ● | ● | – | – | – | – | – | – | – | ● | – |
 | `chat.case` Case chat (by the case profile) | ● | ● | ● | – | – | – | – | ● | – | ● | – | ● | – |
 | `chat` Case chat participant | ● | ● | ● | – | – | ● | – | ● | – | ● | – | ● | – |
+| `assignment.return` Give the own assignment back ("Ktheje çështjen", 26.11) | ● | ● | ● | – | – | – | – | – | – | – | – | – | – |
+| `assignment.revoke` Undo a lawyer's assignment ("Anulo caktimin", 26.11) | – | – | – | ● | – | – | – | – | – | – | – | – | – |
+| `case.return_to_registry` Return to the Protokoll ("Ktheje te Protokolli", 26.11) | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| `case.change_office` Correct the office of a returned case ("Ndrysho zyrën", 26.11) | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| `delegation.return` Give the delegation back ("Ktheje delegimin", 26.11) | – | – | – | – | – | – | – | – | – | – | – | ● | – |
 <!-- matrix:end -->
 
 ## By state, for every column
@@ -56,6 +61,14 @@ Columns, the case each one is checked on:
 - **An earlier level, seen through a later one (D2)**: view only.
 - **A DELEGIM / RELATIM category** removes `case.set_category` for everyone: it changes through the delegation.
 - **The Protokoll's corrections** apply only while REGISTERED, on its own registrations (task 053j) or its office's.
+- **Undo / return (feedback 26.11.2026, item 1)**, never on a CLOSED level or an archived dossier, always with a reason (1–500):
+  - `case.return_to_registry`: the Kryetar of the case's OWN office, while REGISTERED without a primary and not returned yet
+    (the matrix's head column is an ACTIVE case, so it shows –). While returned nobody holds `case.assign_lawyer` and the
+    case is not in "Pa avokat".
+  - `case.change_office`: the Protokoll who registered it, only while it is returned.
+  - `assignment.revoke`: the Kryetar of the office (or supervising it) while the case has a primary or a secondary; revoking
+    the primary makes the case REGISTERED ("Pa avokat"), the secondary and the assistants stay.
+  - Removing an assistant (`assistant.manage`) and cancelling a delegation (`case.delegate`) now need the reason too.
 
 ## Menu "Chat" (`menu.chat`, by role)
 Kryetar, Avokat Shteti, Ndihmës ligjor, Institucioni, Juristi and Administratori have it; the Protokoll does not. The

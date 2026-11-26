@@ -29,8 +29,33 @@ internal sealed class CaseEventNotifications(
     IEventHandler<CaseDelegated>,
     IEventHandler<CaseUndelegated>,
     IEventHandler<PreviousLevelNotClosed>,
-    IEventHandler<CaseClosed>
+    IEventHandler<CaseClosed>,
+    IEventHandler<AssignmentUndone>,
+    IEventHandler<CaseOfficeChanged>
 {
+    /// <summary>
+    /// Feedback 26.11.2026 item 1: the counterpart the Cases module chose — on an undo the assignee ("Kryetari anuloi
+    /// caktimin tuaj …"), on a return the assigner and the office's Kryetar ("{emri} e ktheu çështjen …"). The sender
+    /// skips the actor.
+    /// </summary>
+    public async Task HandleAsync(AssignmentUndone e, CancellationToken ct = default)
+    {
+        if (await CaseAsync(e.CasePublicId, ct) is { } c)
+        {
+            await sender.SendAsync(NotificationTexts.AssignmentUndone(c, e.Kind, e.Returned, e.ActorName, e.Reason),
+                NotificationRecipients.Of(e.RecipientUserPublicIds.Select(x => (Guid?)x).ToArray()), ct);
+        }
+    }
+
+    /// <summary>The Protokoll corrected the office: the new office's Kryetar receives the case as a new registration.</summary>
+    public async Task HandleAsync(CaseOfficeChanged e, CancellationToken ct = default)
+    {
+        if (await CaseAsync(e.CasePublicId, ct) is { } c)
+        {
+            await sender.SendAsync(NotificationTexts.CaseRegistered(c), NotificationRecipients.Of(e.HeadUserPublicId), ct);
+        }
+    }
+
     public const string InstitutionUserRole = "INSTITUTION_USER";
     public const string InstitutionJuristRole = "INSTITUTION_JURIST";
     public const string InstitutionDelegateRole = "INSTITUTION_DELEGATE";
@@ -142,7 +167,7 @@ internal sealed class CaseEventNotifications(
     {
         if (await CaseAsync(e.CasePublicId, ct) is { } c)
         {
-            await sender.SendAsync(NotificationTexts.AssistantRemoved(c), NotificationRecipients.Of(e.AssistantUserPublicId), ct);
+            await sender.SendAsync(NotificationTexts.AssistantRemoved(c, e.Reason), NotificationRecipients.Of(e.AssistantUserPublicId), ct);
         }
     }
 
@@ -198,7 +223,7 @@ internal sealed class CaseEventNotifications(
             return;
         }
 
-        await sender.SendAsync(NotificationTexts.CaseUndelegated(c, institution.Name),
+        await sender.SendAsync(NotificationTexts.CaseUndelegated(c, institution.Name, e.Reason),
             NotificationRecipients.OfIds(await InstitutionRecipientsAsync(c, institution.Id, ct)), ct);
     }
 

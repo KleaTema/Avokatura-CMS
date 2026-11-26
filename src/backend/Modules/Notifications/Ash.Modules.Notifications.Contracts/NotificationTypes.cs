@@ -68,9 +68,15 @@ public static class NotificationTypes
     /// <summary>Task 053d: that supervision ended.</summary>
     public const string SupervisionEnded = "SUPERVISION_ENDED";
 
+    /// <summary>Feedback 26.11.2026 item 1: the assigner undid the user's assignment ("Anulo caktimin"), with the reason.</summary>
+    public const string AssignmentRevoked = "ASSIGNMENT_REVOKED";
+
+    /// <summary>Someone gave back the assignment the user made (or a case of the user's office), with the reason.</summary>
+    public const string AssignmentReturned = "ASSIGNMENT_RETURNED";
+
     public static readonly IReadOnlyList<string> All =
     [
-        CaseHandedOff, HandoffWithdrawn, SupervisionAssigned, SupervisionEnded,
+        CaseHandedOff, HandoffWithdrawn, SupervisionAssigned, SupervisionEnded, AssignmentRevoked, AssignmentReturned,
         CaseRegistered, LawyerAssigned, LawyerRemoved, InstitutionCaseAssigned, AssistantAssigned, AssistantRemoved,
         JuristAssigned, JuristReplaced, InstitutionLinked, CaseDelegated, CaseUndelegated, PreviousLevelNotClosed,
         CaseClosed, DocumentInfected, DocumentScanFailed, DataMissing30D, DataMissing6M, HearingTomorrow,

@@ -1140,3 +1140,14 @@ Supersedes the "Gjenero" steps of 045 / 053h. The client's files: `docs/client/T
 4. **Continued:** after the next level is registered the first level is in *Të mbyllura* with the chip *Vazhduar në …/2*; the new level is in the open tabs.
 5. **Formë e prerë / archived:** a level closed with *Formë e prerë*, or an archived dossier, goes straight to *Të mbyllura* (no waiting chip).
 6. **Data unchanged:** in the case page the level is still *Mbyllur* and allows only what a closed level allows.
+
+## Feedback 26.11.2026 — 1: undo / return an assignment, with a reason
+**Setup:** run the migrator (script 038), restart the API, `npm run gen:api`.
+
+Every action opens the same dialog: an explanation and *Arsyeja* (required, up to 500 characters; empty → "Shkruani arsyen."). None of them is offered on a closed level or an archived dossier.
+1. **a) Office routing:** as the Protokoll register a case for TR. As kryetar@ open it → *Ktheje te Protokolli* → reason → the case leaves *Pa avokat* and cannot be assigned. The Protokoll gets "… e ktheu çështjen … te Protokolli: {arsye}"; in *Të regjistruarat nga unë* the case opens with a yellow banner (who, when, the reason) and *Ndrysho zyrën* → choose DR → the DR Kryetar gets "Çështje e re për caktim" and has it in *Pa avokat*; the history shows *U kthye te Protokolli* and *Zyra u ndryshua*.
+2. **b) Primary:** on an ACTIVE case kryetar@ → *Ekipi* → the icon by the primary (*Anulo caktimin e …*) → reason → the case is *Regjistruar* in *Pa avokat*; the secondary and the assistants stay; avokat1 gets "Kryetari anuloi caktimin tuaj në çështjen …: {arsye}". *Cakto avokatin* assigns a new primary only (the secondary is kept). As avokat1 (primary) *Ktheje çështjen* in the header → back to the list; the Kryetar gets "{emri} e ktheu çështjen …: {arsye}".
+3. **c) Secondary:** the same two actions on the secondary; the case stays *Aktive* with its primary.
+4. **d) Assistant:** the primary removes an assistant → the reason is now required; the assistant is told with it. As the assistant *Ktheje çështjen* → who added them and the Kryetar are told.
+5. **e) Delegation:** the primary's *Anulo delegimin* now requires the reason (the institution's notification carries it). As delegim@ on a case delegated to its ministry *Ktheje delegimin* → the institution monitors again; the primary and the Kryetar are told.
+6. **Never yourself:** whoever acts gets no notification of their own action. Two tabs: undo in one, then in the other → "Të dhënat u ndryshuan…" (409).

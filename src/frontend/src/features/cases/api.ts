@@ -481,12 +481,50 @@ export const useAddAssistant = (caseId: string) => {
 export const useRemoveAssistant = (caseId: string) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ userPublicId, rowVersion }: { userPublicId: string; rowVersion: number }) =>
+    mutationFn: ({ userPublicId, rowVersion, reason }: { userPublicId: string; rowVersion: number; reason: string }) =>
       api
         .DELETE('/api/cases/{id}/assistants/{userPublicId}', {
-          params: { path: { id: caseId, userPublicId }, query: { rowVersion } },
+          params: { path: { id: caseId, userPublicId }, query: { rowVersion, reason } },
         })
         .then(unwrap),
+    onSuccess: (r) => afterCaseChange(qc, caseId, r.rowVersion),
+  })
+}
+
+// ---------------------------------------------------------------- undo / return an assignment (feedback 26.11.2026, item 1)
+
+/** The undo / return actions, each with its endpoint; the reason (1–500) and the row version in the body. */
+export type UndoAction = 'revokePrimary' | 'revokeSecondary' | 'returnAssignment' | 'returnToRegistry' | 'returnDelegation'
+
+export const useUndoAction = (caseId: string, action: UndoAction) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { reason: string; rowVersion: number }) => {
+      const path = { params: { path: { id: caseId } }, body }
+      switch (action) {
+        case 'revokePrimary':
+          return api.POST('/api/cases/{id}/assignment/primary/revoke', path).then(unwrap)
+        case 'revokeSecondary':
+          return api.POST('/api/cases/{id}/assignment/secondary/revoke', path).then(unwrap)
+        case 'returnAssignment':
+          return api.POST('/api/cases/{id}/assignment/return', path).then(unwrap)
+        case 'returnToRegistry':
+          return api.POST('/api/cases/{id}/return-to-registry', path).then(unwrap)
+        case 'returnDelegation':
+          return api.POST('/api/cases/{id}/delegation/return', path).then(unwrap)
+      }
+    },
+    // the case, its team and history, and the lists (the case moves: "Pa avokat", "Çështjet e mia", the Protokoll's)
+    onSuccess: (r) => afterCaseChange(qc, caseId, r.rowVersion),
+  })
+}
+
+/** "Ndrysho zyrën": the Protokoll corrects the office of a case the Kryetar returned. */
+export const useChangeCaseOffice = (caseId: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { officePublicId: string; rowVersion: number }) =>
+      api.POST('/api/cases/{id}/office', { params: { path: { id: caseId } }, body }).then(unwrap),
     onSuccess: (r) => afterCaseChange(qc, caseId, r.rowVersion),
   })
 }
@@ -526,7 +564,7 @@ export const useDelegateCase = (caseId: string) => {
 export const useUndelegateCase = (caseId: string) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { reason: string | null; rowVersion: number }) =>
+    mutationFn: (body: { reason: string; rowVersion: number }) =>
       api.POST('/api/cases/{id}/undelegate', { params: { path: { id: caseId } }, body }).then(unwrap),
     onSuccess: (r) => afterCaseChange(qc, caseId, r.rowVersion),
   })

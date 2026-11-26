@@ -66,4 +66,14 @@ public enum HistoryEventType
     SupervisionStarted,
     /// <summary>SUPERVISION_ENDED (task 053d): that supervision of this case ended.</summary>
     SupervisionEnded,
+    /// <summary>ASSIGNMENT_REVOKED (feedback 26.11.2026, item 1): the assigner undid a lawyer's / assistant's assignment, with the reason.</summary>
+    AssignmentRevoked,
+    /// <summary>ASSIGNMENT_RETURNED: the lawyer / assistant gave the assignment back, with the reason.</summary>
+    AssignmentReturned,
+    /// <summary>RETURNED_TO_REGISTRY: the office Kryetar returned the registered case to the Protokoll, with the reason.</summary>
+    ReturnedToRegistry,
+    /// <summary>OFFICE_CHANGED: the Protokoll corrected the office of a returned case.</summary>
+    OfficeChanged,
+    /// <summary>DELEGATION_RETURNED: the delegated institution gave the delegation back, with the reason.</summary>
+    DelegationReturned,
 }

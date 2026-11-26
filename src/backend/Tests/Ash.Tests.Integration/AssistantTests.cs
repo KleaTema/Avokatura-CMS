@@ -57,7 +57,7 @@ public class AssistantTests(MySqlFixture db) : IntegrationTest(db)
             new { userPublicId = user, rowVersion = rowVersion ?? await RowVersion(s.CaseId) }, Ct);
 
     private async Task<HttpResponseMessage> Remove(HttpClient client, Scenario s, Guid user, uint? rowVersion = null) =>
-        await client.DeleteAsync($"/api/cases/{s.Case}/assistants/{user}?rowVersion={rowVersion ?? await RowVersion(s.CaseId)}", Ct);
+        await client.DeleteAsync($"/api/cases/{s.Case}/assistants/{user}?rowVersion={rowVersion ?? await RowVersion(s.CaseId)}&reason=Ndryshim%20ekipi", Ct);
 
     private Task<long> CurrentAssistants(long caseId) =>
         Count($"FROM case_assignments WHERE case_id = {caseId} AND case_role = 'LEGAL_ASSISTANT' AND ended_at IS NULL");
@@ -106,7 +106,7 @@ public class AssistantTests(MySqlFixture db) : IntegrationTest(db)
             SELECT CONCAT(a.end_reason, ':', a.ended_by = {seed.User("avokat1").Id})
             FROM case_assignments a JOIN users u ON u.id = a.user_id
             WHERE a.case_id = {s.CaseId} AND u.public_id = UUID_TO_BIN('{s.Asst2}', 1)
-            """)).ShouldBe("REMOVED:1");
+            """)).ShouldBe("REVOKED:1"); // feedback 26.11.2026 item 1: the primary's removal is an undo with a reason
         (await assistant.GetAsync($"/api/cases/{s.Case}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await Mine(assistant)).ShouldNotContain(s.CaseCode);
         (await Scalar($"SELECT JSON_UNQUOTE(JSON_EXTRACT(details, '$.old.name')) {history} AND event_type = 'ASSISTANT_REMOVED'"))

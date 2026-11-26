@@ -17,7 +17,12 @@ public sealed record GetCaseResponse(
     int DocumentsCount,
     CaseDecisionSummary? Decision,
     IReadOnlyList<CaseLevelView> Levels,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    /// <summary>Feedback 26.11.2026 item 1a: the office Kryetar returned the case to the Protokoll (null otherwise).</summary>
+    ReturnedToRegistryView? ReturnedToRegistry);
+
+/// <summary>When and by whom the case was returned to the Protokoll, with the reason; the office it was in.</summary>
+public sealed record ReturnedToRegistryView(DateTime At, string ByName, string Reason, string OfficeName);
 
 /// <summary>
 /// DossierPublicId: for POST /api/dossiers/{id}/archive; IsArchived: the dossier is read-only (task 038). No default

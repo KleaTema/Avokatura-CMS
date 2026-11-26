@@ -149,6 +149,7 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
                 c.LifecycleStatus,
                 c.RegisteredBy,
                 c.CategoryId,
+                c.ReturnedToRegistryAt,
                 Archived = db.Dossiers.Any(d => d.Id == c.DossierId && d.ArchivedAt != null),
                 HasProfile = db.CaseAccess.Any(a => a.UserId == userId && a.CaseId == c.Id),
                 Permission = p == null ? null : p.PermissionCode
@@ -200,11 +201,94 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
 
         var effective = Effective(rows.Select(r => r.Permission), first.OfficeId, first.LifecycleStatus, institutionLinked, supervised,
             first.RegisteredBy == userId);
+        if (first.LifecycleStatus != Case.Closed)
+        {
+            await AddUndoActionsAsync(effective, id, first.OfficeId, first.LifecycleStatus, first.RegisteredBy == userId,
+                first.ReturnedToRegistryAt is not null, supervised, cancellationToken);
+        }
+
         // archiving (task 038, client decision A): ArchiveRule — asked only of a user who would hold it
         var archivable = effective.Contains(CloseFinalPermission) && first.LifecycleStatus == Case.Closed
             && await ArchiveRule.IsArchivableAsync(db, documents, await db.Cases.AsNoTracking().SingleAsync(c => c.Id == id, cancellationToken), cancellationToken);
         ApplyStateRules(effective, first.LifecycleStatus, delegatedCategory, archivable);
         return new CaseAccess(true, effective);
+    }
+
+    /// <summary>Feedback 26.11.2026 item 1: the Kryetar of the case's office undoes a lawyer's assignment ("Anulo caktimin").</summary>
+    public const string RevokeAssignmentPermission = "assignment.revoke";
+
+    /// <summary>The primary / secondary lawyer or the legal assistant gives the own assignment back ("Ktheje çështjen").</summary>
+    public const string ReturnAssignmentPermission = "assignment.return";
+
+    /// <summary>The Kryetar of the office returns a REGISTERED case without a primary to the Protokoll ("Ktheje te Protokolli").</summary>
+    public const string ReturnToRegistryPermission = "case.return_to_registry";
+
+    /// <summary>The Protokoll who registered a case the Kryetar returned corrects its office ("Ndrysho zyrën").</summary>
+    public const string ChangeOfficePermission = "case.change_office";
+
+    /// <summary>"Institucioni me delegim" gives the delegation back ("Ktheje delegimin").</summary>
+    public const string ReturnDelegationPermission = "delegation.return";
+
+    /// <summary>The case roles that can be given back by their holder (an institution jurist is the institution's).</summary>
+    public static readonly IReadOnlySet<string> ReturnableRoles = new HashSet<string>
+    {
+        CaseAssignmentRow.PrimaryLawyer, CaseAssignmentRow.SecondaryLawyer, CaseAssignmentRow.LegalAssistant,
+    };
+
+    /// <summary>
+    /// Item 1 — undo / return, never on a CLOSED level (not called) or an archived dossier (returned earlier):
+    /// - assignment.return: the user holds a current primary / secondary / assistant assignment on the case;
+    /// - assignment.revoke: the Kryetar of the case's office (or supervising it), holding case.assign_lawyer or
+    ///   case.transfer, while the case has a current primary or secondary;
+    /// - case.return_to_registry: the Kryetar of the case's own office (case.assign_lawyer), REGISTERED, no primary, not
+    ///   returned already;
+    /// - case.change_office: the Protokoll who registered it (case.edit_registration), REGISTERED and returned;
+    /// - delegation.return: "Institucioni me delegim" of the institution the ACTIVE case is delegated to.
+    /// </summary>
+    private async Task AddUndoActionsAsync(
+        HashSet<string> effective, ulong caseId, ushort officeId, string status, bool registeredByUser, bool returned,
+        bool supervised, CancellationToken ct)
+    {
+        var userId = (uint)user.UserId;
+        var team = await db.CaseAssignments.AsNoTracking()
+            .Where(a => a.CaseId == caseId && a.EndedAt == null)
+            .Select(a => new { a.UserId, a.CaseRole })
+            .ToListAsync(ct);
+        if (team.Any(a => a.UserId == userId && ReturnableRoles.Contains(a.CaseRole)))
+        {
+            effective.Add(ReturnAssignmentPermission);
+        }
+
+        var hasLawyer = team.Any(a => a.CaseRole is CaseAssignmentRow.PrimaryLawyer or CaseAssignmentRow.SecondaryLawyer);
+        if ((user.OfficeId == officeId || supervised) && hasLawyer
+            && (user.HasPermission(AssignLawyerPermission) || user.HasPermission(TransferPermission)))
+        {
+            effective.Add(RevokeAssignmentPermission);
+        }
+
+        if (user.OfficeId == officeId && status == Case.Registered && !returned
+            && team.All(a => a.CaseRole != CaseAssignmentRow.PrimaryLawyer) && user.HasPermission(AssignLawyerPermission))
+        {
+            effective.Add(ReturnToRegistryPermission);
+        }
+
+        if (registeredByUser && status == Case.Registered && returned && user.HasPermission(EditRegistrationPermission))
+        {
+            effective.Add(ChangeOfficePermission);
+        }
+
+        // a case returned to the Protokoll waits for its office to be corrected: nobody assigns it meanwhile
+        if (returned)
+        {
+            effective.Remove(AssignLawyerPermission);
+        }
+
+        if (status == Case.Active && user.Roles.Contains(CaseScopeSpec.InstitutionDelegate) && user.InstitutionId is { } institutionId
+            && await db.CaseInstitutions.AnyAsync(l => l.CaseId == caseId && l.EndedAt == null
+                && l.LinkMode == CaseInstitution.Delegated && l.InstitutionId == (uint)institutionId, ct))
+        {
+            effective.Add(ReturnDelegationPermission);
+        }
     }
 
     public const string AssignLawyerPermission = "case.assign_lawyer";

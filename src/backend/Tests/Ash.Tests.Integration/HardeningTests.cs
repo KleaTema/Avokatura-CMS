@@ -184,7 +184,7 @@ public class HardeningTests(MySqlFixture db) : IntegrationTest(db)
         (await assistant.GetAsync(casePath, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         var rowVersion = Convert.ToUInt32(await Scalar($"SELECT row_version FROM cases WHERE id = {s.ActiveCaseId}"));
         var removed = await primary.DeleteAsync(
-            $"{casePath}/assistants/{await PublicIdOf("users", s.User("ndihmes").Id)}?rowVersion={rowVersion}", Ct);
+            $"{casePath}/assistants/{await PublicIdOf("users", s.User("ndihmes").Id)}?rowVersion={rowVersion}&reason=Ndryshim", Ct);
         removed.IsSuccessStatusCode.ShouldBeTrue(await removed.Content.ReadAsStringAsync(Ct));
         (await assistant.GetAsync(casePath, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }

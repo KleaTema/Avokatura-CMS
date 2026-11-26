@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
   Stack,
   Typography,
@@ -25,6 +24,7 @@ import { sq } from '../i18n/sq'
 import { problemMessage } from '../lib/problem'
 import { matches } from '../lib/search'
 import { useSaveOutcome } from './caseData/useSaveOutcome'
+import { ReasonDialog } from './UndoDialogs'
 import { AppAutocomplete } from './ui/AppAutocomplete'
 import { preventEnterSubmit, useFullScreenDialog } from './ui/dialog'
 
@@ -137,7 +137,7 @@ export function AddAssistantDialog({
   )
 }
 
-/** Confirmation before removing an assistant (destructive: red; the focus starts on "Anulo"). */
+/** Removing an assistant: the reason is required (feedback 26.11.2026 item 1), the assistant is notified with it. */
 export function RemoveAssistantDialog({
   detail,
   assistant,
@@ -151,38 +151,17 @@ export function RemoveAssistantDialog({
 }) {
   const caseId = detail.header.publicId
   const remove = useRemoveAssistant(caseId)
-  const fullScreen = useFullScreenDialog()
-  const outcome = useSaveOutcome(caseId)
-
-  const confirm = async () => {
-    if (remove.isPending) return
-    outcome.reset()
-    try {
-      await remove.mutateAsync({ userPublicId: assistant.userPublicId, rowVersion: Number(detail.header.rowVersion) })
-      onRemoved()
-    } catch (error) {
-      outcome.fail(error)
-    }
-  }
-
   return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth fullScreen={fullScreen} aria-labelledby="remove-assistant-title">
-      <DialogTitle id="remove-assistant-title">{t.removeTitle}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          {outcome.feedback}
-          <DialogContentText>{t.removeQuestion(assistant.name)}</DialogContentText>
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        {/* no field to focus: the safe choice gets the focus */}
-        <Button onClick={onClose} autoFocus>
-          {sq.common.cancel}
-        </Button>
-        <Button variant="contained" color="error" onClick={() => void confirm()} disabled={remove.isPending || outcome.refreshing}>
-          {t.remove}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <ReasonDialog
+      caseId={caseId}
+      title={t.removeTitle}
+      explain={t.removeQuestion(assistant.name)}
+      confirmLabel={t.remove}
+      onClose={onClose}
+      onConfirm={async (reason) => {
+        await remove.mutateAsync({ userPublicId: assistant.userPublicId, rowVersion: Number(detail.header.rowVersion), reason })
+        onRemoved()
+      }}
+    />
   )
 }

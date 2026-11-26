@@ -35,14 +35,26 @@ public partial class PermissionsMatrixTests(MySqlFixture db) : IntegrationTest(d
     [GeneratedRegex("`([^`]+)`")]
     private static partial Regex Code();
 
-    /// <summary>The table between the matrix markers: column keys from the headers, one row per permission code.</summary>
-    private static Matrix ReadMatrix()
+    /// <summary>The repository folder holding docs/permissions-matrix.md, walking up from <paramref name="start"/>.</summary>
+    private static DirectoryInfo? FindDocs(string start)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        var dir = new DirectoryInfo(start);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "docs", "permissions-matrix.md")))
         {
             dir = dir.Parent;
         }
+
+        return dir;
+    }
+
+    /// <summary>This source file's folder: the fallback when the tests are built outside the repository (--artifacts-path).</summary>
+    private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string path = "") =>
+        Path.GetDirectoryName(path) ?? string.Empty;
+
+    /// <summary>The table between the matrix markers: column keys from the headers, one row per permission code.</summary>
+    private static Matrix ReadMatrix()
+    {
+        var dir = FindDocs(AppContext.BaseDirectory) ?? FindDocs(SourceDirectory());
 
         dir.ShouldNotBeNull("docs/permissions-matrix.md not found above the test output");
         var text = File.ReadAllText(Path.Combine(dir.FullName, "docs", "permissions-matrix.md"));

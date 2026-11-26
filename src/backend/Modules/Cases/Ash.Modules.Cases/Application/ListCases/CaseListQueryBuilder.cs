@@ -444,7 +444,9 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
             // "Të regjistruarat nga unë" by registered_by (task 053j: a registration goes to the office of its court, not
             // to the registrar's) — the index of fk_cases_reg_by
             CaseListTab.Registered => cases.Where(c => c.RegisteredBy == userId),
-            CaseListTab.Unassigned => cases.Where(c => c.OfficeId == officeId && c.LifecycleStatus == Case.Registered),
+            // item 1a: a case the Kryetar returned to the Protokoll waits there, not in "Pa avokat"
+            CaseListTab.Unassigned => cases.Where(c => c.OfficeId == officeId && c.LifecycleStatus == Case.Registered
+                                                       && c.ReturnedToRegistryAt == null),
             CaseListTab.Office => cases.Where(c => c.OfficeId == officeId),
             // ix_ci_institution (institution_id, ended_at, case_id)
             CaseListTab.Institution => cases.Where(c => db.CaseInstitutions.Any(i => i.InstitutionId == institutionId && i.EndedAt == null && i.CaseId == c.Id)),

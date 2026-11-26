@@ -6,6 +6,7 @@ import { sq } from '../i18n/sq'
 import { formatTiraneDate } from '../lib/dates'
 import { AddAssistantDialog, RemoveAssistantDialog } from './AssistantDialogs'
 import { TransferDialog } from './TransferDialog'
+import { UndoActionDialog } from './UndoDialogs'
 import { SectionCard } from './ui/SectionCard'
 import { StatusChip } from './ui/StatusChip'
 import { SuccessToast } from './ui/SuccessToast'
@@ -34,6 +35,12 @@ export function TeamCard({ detail }: { detail: CaseDetail }) {
   const canTransfer = detail.permissions.includes('case.transfer')
   // the primary lawyer (assistant.manage, a case permission: never on a CLOSED case)
   const canManageAssistants = detail.permissions.includes('assistant.manage')
+  // feedback 26.11.2026 item 1: the Kryetar undoes the primary's / the secondary's assignment, with a reason
+  const canRevoke = detail.permissions.includes('assignment.revoke')
+  const [revoking, setRevoking] = useState<CaseTeamMember | null>(null)
+  const actionFor = (m: CaseTeamMember) =>
+    (canManageAssistants && m.role === 'LEGAL_ASSISTANT') ||
+    (canRevoke && (m.role === 'PRIMARY_LAWYER' || m.role === 'SECONDARY_LAWYER'))
 
   return (
     <>
@@ -78,9 +85,21 @@ export function TeamCard({ detail }: { detail: CaseDetail }) {
                     {t.assignedAt(formatTiraneDate(m.assignedAt))}
                   </Typography>
                   {/* the same width on every row, so the dates stay aligned */}
-                  {canManageAssistants && (
+                  {(canManageAssistants || canRevoke) && (
                     <Box sx={{ width: 36, display: 'flex', justifyContent: 'center' }}>
-                      {m.role === 'LEGAL_ASSISTANT' && (
+                      {actionFor(m) && m.role !== 'LEGAL_ASSISTANT' && (
+                        <Tooltip title={sq.cases.undo.revoke}>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            aria-label={sq.cases.undo.revokeLabel(m.name)}
+                            onClick={() => setRevoking(m)}
+                          >
+                            <UserMinus size={18} aria-hidden />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      {actionFor(m) && m.role === 'LEGAL_ASSISTANT' && (
                         <Tooltip title={sq.cases.assistants.remove}>
                           <IconButton
                             size="small"
@@ -129,6 +148,24 @@ export function TeamCard({ detail }: { detail: CaseDetail }) {
           onRemoved={() => {
             setToast(sq.cases.assistants.removed(removing.name))
             setRemoving(null)
+          }}
+        />
+      )}
+      {revoking && (
+        <UndoActionDialog
+          detail={detail}
+          action={revoking.role === 'PRIMARY_LAWYER' ? 'revokePrimary' : 'revokeSecondary'}
+          title={sq.cases.undo.revokeTitle}
+          explain={
+            revoking.role === 'PRIMARY_LAWYER'
+              ? sq.cases.undo.revokePrimaryExplain(revoking.name)
+              : sq.cases.undo.revokeSecondaryExplain(revoking.name)
+          }
+          confirmLabel={sq.cases.undo.revoke}
+          onClose={() => setRevoking(null)}
+          onDone={() => {
+            setRevoking(null)
+            setToast(sq.cases.undo.revoked)
           }}
         />
       )}

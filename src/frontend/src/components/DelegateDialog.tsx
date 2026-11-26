@@ -5,14 +5,13 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
   DialogTitle,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material'
 import { useState } from 'react'
 import { useDelegateCase, useUndelegateCase, type CaseDetail } from '../features/cases/api'
+import { ReasonDialog } from './UndoDialogs'
 import { sq } from '../i18n/sq'
 import { useSaveOutcome } from './caseData/useSaveOutcome'
 import { AppSelect } from './ui/AppSelect'
@@ -118,7 +117,7 @@ export function DelegateDialog({
   )
 }
 
-/** "Anulo delegimin": the institution monitors the case again; an optional reason goes to the history. */
+/** "Anulo delegimin": the institution monitors the case again; the reason is required (feedback 26.11.2026 item 1). */
 export function UndelegateDialog({
   detail,
   institutionName,
@@ -132,48 +131,17 @@ export function UndelegateDialog({
 }) {
   const caseId = detail.header.publicId
   const undelegate = useUndelegateCase(caseId)
-  const outcome = useSaveOutcome(caseId)
-  const fullScreen = useFullScreenDialog()
-  const [reason, setReason] = useState('')
-  const tooLong = reason.trim().length > 500
-
-  const submit = async () => {
-    if (undelegate.isPending || tooLong) return
-    outcome.reset()
-    try {
-      await undelegate.mutateAsync({ reason: reason.trim() || null, rowVersion: Number(detail.header.rowVersion) })
-      onDone()
-    } catch (error) {
-      outcome.fail(error)
-    }
-  }
-
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen} aria-labelledby="undelegate-title">
-      <DialogTitle id="undelegate-title">{t.undelegateTitle}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          {outcome.feedback}
-          <DialogContentText>{t.undelegateExplain(institutionName)}</DialogContentText>
-          <TextField
-            label={t.reason}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            autoFocus
-            multiline
-            minRows={2}
-            error={tooLong}
-            helperText={tooLong ? t.reasonTooLong : undefined}
-            slotProps={{ htmlInput: { maxLength: 500 } }}
-          />
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{sq.common.cancel}</Button>
-        <Button variant="contained" onClick={() => void submit()} disabled={undelegate.isPending || outcome.refreshing || tooLong}>
-          {t.confirmUndelegate}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <ReasonDialog
+      caseId={caseId}
+      title={t.undelegateTitle}
+      explain={t.undelegateExplain(institutionName)}
+      confirmLabel={t.confirmUndelegate}
+      onClose={onClose}
+      onConfirm={async (reason) => {
+        await undelegate.mutateAsync({ reason, rowVersion: Number(detail.header.rowVersion) })
+        onDone()
+      }}
+    />
   )
 }

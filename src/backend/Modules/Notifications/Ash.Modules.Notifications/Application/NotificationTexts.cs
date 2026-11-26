@@ -56,9 +56,33 @@ public static class NotificationTexts
         Message(NotificationTypes.AssistantAssigned, c, "U shtuat si ndihmës ligjor",
             $"U shtuat ndihmës ligjor në çështjen {Case(c)}.", Tabs.Data);
 
-    public static NotificationMessage AssistantRemoved(CaseSummary c) =>
+    /// <summary>Feedback 26.11.2026 item 1: the primary's removal carries its reason.</summary>
+    public static NotificationMessage AssistantRemoved(CaseSummary c, string? reason = null) =>
         Message(NotificationTypes.AssistantRemoved, c, "U hoqët si ndihmës ligjor",
-            $"Nuk jeni më ndihmës ligjor në çështjen {Case(c)}.", Tabs.Data);
+            reason is null
+                ? $"Nuk jeni më ndihmës ligjor në çështjen {Case(c)}."
+                : $"Avokati primar anuloi caktimin tuaj në çështjen {Case(c)}: {reason}", Tabs.Data);
+
+    /// <summary>
+    /// Feedback 26.11.2026 item 1: an undo ("Kryetari anuloi caktimin tuaj në çështjen {kodi}: {arsye}") or a return
+    /// ("{emri} e ktheu çështjen {kodi}: {arsye}"; the delegation: "… e ktheu delegimin e çështjes …").
+    /// </summary>
+    public static NotificationMessage AssignmentUndone(CaseSummary c, string kind, bool returned, string actorName, string reason)
+    {
+        if (!returned)
+        {
+            return Message(NotificationTypes.AssignmentRevoked, c, "Caktimi u anulua",
+                $"Kryetari anuloi caktimin tuaj në çështjen {Case(c)}: {reason}", Tabs.Data);
+        }
+
+        var body = kind switch
+        {
+            "OFFICE" => $"{actorName} e ktheu çështjen {Case(c)} te Protokolli: {reason}",
+            "DELEGATION" => $"{actorName} e ktheu delegimin e çështjes {Case(c)}: {reason}",
+            _ => $"{actorName} e ktheu çështjen {Case(c)}: {reason}",
+        };
+        return Message(NotificationTypes.AssignmentReturned, c, "Çështja u kthye", body, Tabs.Data);
+    }
 
     public static NotificationMessage JuristAssigned(CaseSummary c, string institution) =>
         Message(NotificationTypes.JuristAssigned, c, "U caktuat jurist",
@@ -80,9 +104,10 @@ public static class NotificationTexts
                 ? $"Çështja {Case(c)} iu relatua institucionit {institution}."
                 : $"Çështja {Case(c)} iu delegua institucionit {institution}.", Tabs.Data);
 
-    public static NotificationMessage CaseUndelegated(CaseSummary c, string institution) =>
+    public static NotificationMessage CaseUndelegated(CaseSummary c, string institution, string? reason = null) =>
         Message(NotificationTypes.CaseUndelegated, c, "Delegimi përfundoi",
-            $"Delegimi i çështjes {Case(c)} te {institution} përfundoi; institucioni e monitoron përsëri.", Tabs.Data);
+            $"Delegimi i çështjes {Case(c)} te {institution} përfundoi; institucioni e monitoron përsëri."
+            + (reason is null ? string.Empty : $" Arsyeja: {reason}"), Tabs.Data);
 
     /// <summary>HearingAt is UTC; the text shows it in Tirane time.</summary>
     public static NotificationMessage PreviousLevelNotClosed(CaseSummary c, string summonsNumber, DateTime hearingAtUtc) =>

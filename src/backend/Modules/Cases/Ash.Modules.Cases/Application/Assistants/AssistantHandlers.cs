@@ -174,9 +174,9 @@ internal sealed class RemoveAssistantHandler(
     IEventPublisher events, ICurrentUser user, IClock clock)
 {
     public async Task<Result<AssistantChangeResponse>> Handle(
-        Guid casePublicId, Guid assistantPublicId, uint? rowVersion, CancellationToken ct)
+        Guid casePublicId, Guid assistantPublicId, uint? rowVersion, string? reason, CancellationToken ct)
     {
-        var invalid = AssistantValidator.ValidateRemove(rowVersion);
+        var invalid = AssistantValidator.ValidateRemove(rowVersion, reason);
         if (invalid is not null)
         {
             return invalid;
@@ -202,18 +202,21 @@ internal sealed class RemoveAssistantHandler(
         var name = (await users.GetRefsAsync([userId], ct))[userId].Name;
         row.EndedAt = clock.UtcNow;
         row.EndedBy = (uint)user.UserId;
-        row.EndReason = CaseAssignmentRow.Removed;
+        // feedback 26.11.2026 item 1: the primary's removal is an undo — REVOKED, with the reason
+        var text = reason!.Trim();
+        row.EndReason = CaseAssignmentRow.Revoked;
+        row.EndNote = text;
         history.Add((long)c.DossierId, (long)c.Id, HistoryEventType.AssistantRemoved,
-            $"Ndihmësi ligjor u hoq: {name}.",
-            old: new { Name = name, UserPublicId = assistantPublicId });
+            $"Ndihmësi ligjor u hoq: {name}. Arsyeja: {text}",
+            old: new { Name = name, UserPublicId = assistantPublicId }, @new: new { Reason = text });
         if (await gate.SaveAsync(c, ct) is { } conflict)
         {
             return conflict;
         }
 
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
-            details: new { Action = "REMOVE_ASSISTANT", UserPublicId = assistantPublicId });
-        await events.PublishAsync(new AssistantRemoved(c.PublicId, assistantPublicId), ct);
+            details: new { Action = "REMOVE_ASSISTANT", UserPublicId = assistantPublicId, Reason = text });
+        await events.PublishAsync(new AssistantRemoved(c.PublicId, assistantPublicId, text), ct);
         return new AssistantChangeResponse(c.RowVersion, new AssistantRef(assistantPublicId, name));
     }
 }

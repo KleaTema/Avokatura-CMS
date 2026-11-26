@@ -147,7 +147,8 @@ public class CaseDetailTests(MySqlFixture db) : IntegrationTest(db)
 
         var kryetar = await Permissions(factory, "kryetar@ash.local", s.Registered);
         // no transfer while REGISTERED: there is no lawyer yet (state rules, task 029)
-        kryetar.ShouldBe(["case.assign_lawyer", "case.set_priority_any", "case.view"]);
+        // feedback 26.11.2026 item 1a: no primary yet → the Kryetar may return it to the Protokoll
+        kryetar.ShouldBe(["case.assign_lawyer", "case.return_to_registry", "case.set_priority_any", "case.view"]);
         var protokoll = await Permissions(factory, "protokoll@ash.local", s.Registered);
         // the registration desk also fixes the judge and the object while REGISTERED (task 028)
         protokoll.ShouldBe(["case.change_judge", "case.change_object", "case.edit_registration", "case.view", "party.add", "party.delete", "party.edit"]);

@@ -1,6 +1,7 @@
 using Ash.AspNetCore.Authorization;
 using Ash.AspNetCore.Http;
 using Ash.Modules.Cases.Application.AssignLawyers;
+using Ash.Modules.Cases.Application.AssignmentReturns;
 using Ash.Modules.Cases.Application.Assistants;
 using Ash.Modules.Cases.Application.FilterOptions;
 using Ash.Modules.Cases.Application.TransferLawyer;
@@ -91,9 +92,9 @@ public static class AssignmentEndpoints
             .WithName("AddAssistant");
 
         endpoints.MapDelete("/api/cases/{id:guid}/assistants/{userPublicId:guid}",
-                async (Guid id, Guid userPublicId, uint? rowVersion, RemoveAssistantHandler handler, CancellationToken ct) =>
+                async (Guid id, Guid userPublicId, uint? rowVersion, string? reason, RemoveAssistantHandler handler, CancellationToken ct) =>
                 {
-                    var result = await handler.Handle(id, userPublicId, rowVersion, ct);
+                    var result = await handler.Handle(id, userPublicId, rowVersion, reason, ct);
                     return result.IsSuccess ? Results.Ok(result.Value) : result.Error!.ToProblem();
                 })
             .RequireAuthorization()
@@ -103,6 +104,70 @@ public static class AssignmentEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("RemoveAssistant");
 
+        // Feedback 26.11.2026 item 1: undo / return an assignment, always with a reason. Who may do it is the case's
+        // effective permissions (CaseAccessService): checked in the handlers (no view → 404, missing → 403).
+        endpoints.MapPost("/api/cases/{id:guid}/assignment/primary/revoke",
+                (Guid id, UndoRequest req, RevokeLawyerHandler handler, CancellationToken ct) =>
+                    Answer(handler.Handle(id, Infrastructure.CaseAssignmentRow.PrimaryLawyer, req, ct)))
+            .RequireAuthorization()
+            .Produces<UndoResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("RevokePrimaryLawyer");
+
+        endpoints.MapPost("/api/cases/{id:guid}/assignment/secondary/revoke",
+                (Guid id, UndoRequest req, RevokeLawyerHandler handler, CancellationToken ct) =>
+                    Answer(handler.Handle(id, Infrastructure.CaseAssignmentRow.SecondaryLawyer, req, ct)))
+            .RequireAuthorization()
+            .Produces<UndoResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("RevokeSecondaryLawyer");
+
+        endpoints.MapPost("/api/cases/{id:guid}/assignment/return",
+                (Guid id, UndoRequest req, ReturnAssignmentHandler handler, CancellationToken ct) => Answer(handler.Handle(id, req, ct)))
+            .RequireAuthorization()
+            .Produces<UndoResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ReturnAssignment");
+
+        endpoints.MapPost("/api/cases/{id:guid}/return-to-registry",
+                (Guid id, UndoRequest req, ReturnToRegistryHandler handler, CancellationToken ct) => Answer(handler.Handle(id, req, ct)))
+            .RequireAuthorization()
+            .Produces<UndoResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ReturnToRegistry");
+
+        endpoints.MapPost("/api/cases/{id:guid}/office",
+                (Guid id, ChangeOfficeRequest req, ChangeOfficeHandler handler, CancellationToken ct) => Answer(handler.Handle(id, req, ct)))
+            .RequireAuthorization()
+            .Produces<UndoResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ChangeCaseOffice");
+
+        endpoints.MapPost("/api/cases/{id:guid}/delegation/return",
+                (Guid id, UndoRequest req, ReturnDelegationHandler handler, CancellationToken ct) => Answer(handler.Handle(id, req, ct)))
+            .RequireAuthorization()
+            .Produces<UndoResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ReturnDelegation");
+
         return endpoints;
+    }
+
+    private static async Task<IResult> Answer(Task<Ash.SharedKernel.Results.Result<UndoResponse>> handling)
+    {
+        var result = await handling;
+        return result.IsSuccess ? Results.Ok(result.Value) : result.Error!.ToProblem();
     }
 }

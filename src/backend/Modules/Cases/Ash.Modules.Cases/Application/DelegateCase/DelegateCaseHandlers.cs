@@ -187,13 +187,16 @@ internal sealed class UndelegateCaseHandler(
 
         var institution = (await institutions.GetByIdsAsync([delegated.InstitutionId], ct)).Single();
         var currentCategory = (await reference.ListCaseCategoriesAsync(ct)).FirstOrDefault(x => x.Id == c.CategoryId);
-        var reason = string.IsNullOrWhiteSpace(req.Reason) ? null : req.Reason.Trim();
+        var reason = req.Reason!.Trim();
         var now = clock.UtcNow;
         var me = (uint)user.UserId;
         try
         {
             delegated.EndedAt = now;
             delegated.EndedBy = me;
+            // feedback 26.11.2026 item 1: the lawyer's cancel is REVOKED, with the reason on the ended link
+            delegated.EndReason = CaseAssignmentRow.Revoked;
+            delegated.EndNote = reason;
             await db.SaveChangesAsync(ct);
             db.CaseInstitutions.Add(new CaseInstitution
             {
@@ -220,8 +223,8 @@ internal sealed class UndelegateCaseHandler(
         }
 
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
-            details: new { Action = "UNDELEGATE", InstitutionPublicId = institution.PublicId });
-        await events.PublishAsync(new CaseUndelegated(c.PublicId, institution.PublicId), ct);
+            details: new { Action = "UNDELEGATE", InstitutionPublicId = institution.PublicId, Reason = reason });
+        await events.PublishAsync(new CaseUndelegated(c.PublicId, institution.PublicId, reason), ct);
         return new DelegationResponse(c.RowVersion, institution.PublicId, institution.Name, CaseInstitution.Monitoring, null);
     }
 }

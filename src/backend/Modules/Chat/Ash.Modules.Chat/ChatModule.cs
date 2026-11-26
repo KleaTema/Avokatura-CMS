@@ -58,6 +58,7 @@ public static class ChatModule
 		services.AddScoped<IEventHandler<InstitutionUnlinked>>(sp => sp.GetRequiredService<ChatCaseEvents>());
 		services.AddScoped<IEventHandler<CaseDelegated>>(sp => sp.GetRequiredService<ChatCaseEvents>());
 		services.AddScoped<IEventHandler<CaseUndelegated>>(sp => sp.GetRequiredService<ChatCaseEvents>());
+		services.AddScoped<IEventHandler<AssignmentUndone>>(sp => sp.GetRequiredService<ChatCaseEvents>());
 		services.AddScoped<IEventHandler<DossierArchived>>(sp => sp.GetRequiredService<ChatCaseEvents>());
 		services.AddScheduledJob<ChatReconcileJob>();
 		return services;

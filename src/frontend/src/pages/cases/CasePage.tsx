@@ -22,6 +22,7 @@ import type { FromCaseList } from './CaseList'
 import { HistoryTab } from './tabs/HistoryTab'
 import { PartiesTab } from './tabs/PartiesTab'
 import { ChatTab } from './tabs/ChatTab'
+import { CaseUndoButtons, ReturnedToRegistryBanner } from '../../components/UndoDialogs'
 
 const t = sq.cases.page
 
@@ -120,6 +121,8 @@ export function CasePage() {
           {sq.cases.page.decision.archivedBanner}
         </Alert>
       )}
+      {/* feedback 26.11.2026 item 1a: returned to the Protokoll, with the Kryetar's reason ("Ndrysho zyrën") */}
+      <ReturnedToRegistryBanner detail={c} />
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}>
         <Stack spacing={1.5}>
@@ -133,16 +136,15 @@ export function CasePage() {
             <Typography role="status" variant="body2" color="success.dark">
               {copied ? sq.cases.register.success.copied : ''}
             </Typography>
-            {canAssign && (
-              <Button
-                variant="contained"
-                startIcon={<UserPlus size={20} aria-hidden />}
-                onClick={() => setAssigning(true)}
-                sx={{ ml: { sm: 'auto' } }}
-              >
-                {sq.cases.assign.button}
-              </Button>
-            )}
+            <Stack direction="row" spacing={1} useFlexGap sx={{ ml: { sm: 'auto' }, flexWrap: 'wrap' }}>
+              {/* item 1: "Ktheje çështjen" / "Ktheje te Protokolli" / "Ktheje delegimin" by the case's permissions */}
+              <CaseUndoButtons detail={c} />
+              {canAssign && (
+                <Button variant="contained" startIcon={<UserPlus size={20} aria-hidden />} onClick={() => setAssigning(true)}>
+                  {sq.cases.assign.button}
+                </Button>
+              )}
+            </Stack>
           </Stack>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
             <StatusChip

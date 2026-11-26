@@ -97,6 +97,12 @@ public static class CasesModule
 		services.AddScoped<AssignJuristHandler>();
 		services.AddScoped<DelegateCaseHandler>();
 		services.AddScoped<UndelegateCaseHandler>();
+		// feedback 26.11.2026 item 1: undo / return an assignment
+		services.AddScoped<Application.AssignmentReturns.RevokeLawyerHandler>();
+		services.AddScoped<Application.AssignmentReturns.ReturnAssignmentHandler>();
+		services.AddScoped<Application.AssignmentReturns.ReturnToRegistryHandler>();
+		services.AddScoped<Application.AssignmentReturns.ChangeOfficeHandler>();
+		services.AddScoped<Application.AssignmentReturns.ReturnDelegationHandler>();
 		services.AddScoped<ChangeJudgeHandler>();
 		services.AddScoped<ChangeObjectHandler>();
 		services.AddScoped<HearingWriter>();

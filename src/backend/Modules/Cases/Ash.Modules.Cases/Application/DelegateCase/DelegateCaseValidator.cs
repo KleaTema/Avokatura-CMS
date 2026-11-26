@@ -32,7 +32,12 @@ public static class DelegateCaseValidator
     public static Error? ValidateUndelegate(UndelegateCaseRequest req)
     {
         var errors = new FieldErrors();
-        if (req.Reason is not null && req.Reason.Trim().Length > MaxReasonLength)
+        // feedback 26.11.2026 item 1: the reason is required for every undo
+        if (string.IsNullOrWhiteSpace(req.Reason))
+        {
+            errors.Add("reason", "Arsyeja është e detyrueshme.");
+        }
+        else if (req.Reason.Trim().Length > MaxReasonLength)
         {
             errors.Add("reason", $"Arsyeja mund të ketë deri në {MaxReasonLength} karaktere.");
         }

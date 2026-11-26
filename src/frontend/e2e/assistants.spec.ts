@@ -23,6 +23,8 @@ test('the primary lawyer adds an assistant to the case and removes them', async 
   await expect(page.getByText('Ndihmës Dev u shtua si ndihmës ligjor.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Hiq ndihmësin Ndihmës Dev' }).click()
+  // feedback 26.11.2026 item 1: the removal needs its reason
+  await page.getByRole('dialog').getByLabel('Arsyeja').fill('Mbyllet faza e provave')
   await page.getByRole('dialog').getByRole('button', { name: 'Hiq', exact: true }).click()
   await expect(page.getByText('Ndihmës Dev u hoq nga çështja.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hiq ndihmësin Ndihmës Dev' })).toHaveCount(0)
