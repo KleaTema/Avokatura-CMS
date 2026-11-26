@@ -27,8 +27,8 @@ public sealed record StatisticsCourtRow(int? CourtId, string Court, IReadOnlyDic
 public sealed record StatisticsMoneyRow(
     int? CourtId, string Court, string? Currency, decimal PreventedAmount, decimal PreventedM2, decimal CausedAmount, decimal CausedM2);
 
-/// <summary>Rezultati: the levels closed in the year with this result, followed by ASH / delegated or related.</summary>
-public sealed record StatisticsResultRow(string ResultCode, string Result, int Ash, int Deleguar);
+/// <summary>Rezultati: the levels closed in the year with this result, followed by ASH / delegated / related (item 4: apart).</summary>
+public sealed record StatisticsResultRow(string ResultCode, string Result, int Ash, int Deleguar, int Relatuar);
 
 /// <summary>Në dorë: open cases followed by ASH, per primary lawyer at the end point.</summary>
 public sealed record StatisticsLawyerRow(Guid LawyerId, string Lawyer, int Count);

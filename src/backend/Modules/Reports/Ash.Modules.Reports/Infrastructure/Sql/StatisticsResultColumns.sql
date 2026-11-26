@@ -6,7 +6,8 @@ SELECT f.result_column                  AS ColumnCode,
        GROUPING(f.result_column)        AS GroupedColumn,
        GROUPING(f.court_id)             AS GroupedCourt,
        SUM(f.m_perfunduar_ash)          AS Ash,
-       SUM(f.m_perfunduar_deleguar)     AS Deleguar
+       SUM(f.m_perfunduar_deleguar)     AS Deleguar,
+       SUM(f.m_perfunduar_relatuar)     AS Relatuar
   FROM f
- WHERE (f.m_perfunduar_ash = 1 OR f.m_perfunduar_deleguar = 1) AND f.result_column IS NOT NULL
+ WHERE (f.m_perfunduar_ash = 1 OR f.m_perfunduar_deleguar = 1 OR f.m_perfunduar_relatuar = 1) AND f.result_column IS NOT NULL
  GROUP BY f.result_column, f.court_id WITH ROLLUP

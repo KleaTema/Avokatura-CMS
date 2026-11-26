@@ -16,7 +16,8 @@ const t = sq.cases.institutions
  * "Institucionet" (task 027): each institution linked to the case with its mode (Monitorim, or Delegim/Relatim — the
  * case's category tells which) and its jurist. Actions come from the case's permissions only:
  * - institution.assign_jurist → "Cakto juristin" next to the user's OWN institution;
- * - case.delegate (the primary lawyer) → "Delego / Relato" while nothing is delegated, "Anulo delegimin" after.
+ * - case.delegate (the primary lawyer) → "Delego / Relato" while nothing is delegated, "Anulo delegimin" /
+ *   "Anulo relatimin" after (item 4: by the category).
  */
 export function InstitutionsCard({ detail }: { detail: CaseDetail }) {
   const me = useMe(true).data
@@ -27,6 +28,8 @@ export function InstitutionsCard({ detail }: { detail: CaseDetail }) {
 
   const can = (code: string) => detail.permissions.includes(code)
   const delegated = detail.institutions.find((i) => i.mode === 'DELEGATED')
+  // feedback 26.11.2026 item 4: the words follow the category (Delegim / Relatim); the flow is the same
+  const relationMode = detail.data.category?.code === 'RELATIM' ? 'RELATIM' : 'DELEGIM'
   // permissions[] only: case.delegate exists only while ACTIVE (CaseAccessService state rules); which of the two
   // buttons follows from the data: an active DELEGATED link means "Anulo delegimin"
   const canDelegate = can('case.delegate')
@@ -44,7 +47,7 @@ export function InstitutionsCard({ detail }: { detail: CaseDetail }) {
           canDelegate &&
           (delegated ? (
             <Button variant="outlined" size="small" startIcon={<Undo2 size={18} aria-hidden />} onClick={() => setUndelegating(delegated)}>
-              {t.undelegate}
+              {t.undelegate[relationMode]}
             </Button>
           ) : (
             detail.institutions.some((i) => i.mode === 'MONITORING') && (
@@ -91,9 +94,9 @@ export function InstitutionsCard({ detail }: { detail: CaseDetail }) {
         <DelegateDialog
           detail={detail}
           onClose={() => setDelegating(false)}
-          onDone={(name) => {
+          onDone={(name, mode) => {
             setDelegating(false)
-            setToast(t.delegated(name))
+            setToast(t.delegated(name, mode))
           }}
         />
       )}
@@ -104,7 +107,7 @@ export function InstitutionsCard({ detail }: { detail: CaseDetail }) {
           onClose={() => setUndelegating(null)}
           onDone={() => {
             setUndelegating(null)
-            setToast(t.undelegated)
+            setToast(t.undelegated[relationMode])
           }}
         />
       )}

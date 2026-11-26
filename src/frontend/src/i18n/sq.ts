@@ -695,7 +695,8 @@ export const sq = {
     definitionOf: (name: string) => `Përkufizimi: ${name}`,
     results: 'Rezultati i çështjeve të përfunduara',
     resultAsh: 'Ndjekur nga ASH',
-    resultDelegated: 'Deleguar / relatuar',
+    resultDelegated: 'Deleguar',
+    resultRelated: 'Relatuar',
     inHand: 'Në dorë sipas avokatit',
     inHandChart: 'Çështjet në dorë',
     noResults: 'Asnjë çështje e përfunduar në këtë vit.',
@@ -1084,6 +1085,10 @@ export const sq = {
       returnDelegationExplain:
         'Institucioni nuk e ka më çështjen në ngarkim; e monitoron sërish. Avokati dhe Kryetari i zyrës njoftohen me arsyen.',
       delegationReturned: 'Delegimi u kthye.',
+      returnRelation: 'Ktheje relatimin',
+      returnRelationExplain:
+        'Institucioni nuk merr më përsipër detyrimet e çështjes; e monitoron sërish. Avokati dhe Kryetari i zyrës njoftohen me arsyen.',
+      relationReturned: 'Relatimi u kthye.',
       confirm: 'Konfirmo',
       returnedBanner: (by: string, date: string, reason: string) => `${by} e ktheu çështjen më ${date}: ${reason}`,
       returnedChip: 'Kthyer nga Kryetari',
@@ -1108,27 +1113,28 @@ export const sq = {
       juristNone: 'Institucioni nuk ka juristë aktivë.',
       juristRequired: 'Zgjidhni juristin.',
       juristSaved: (name: string) => `${name} u caktua si jurist i institucionit.`,
-      delegate: 'Delego',
-      // task 054f: the popup always delegates (RELATIM stays in the data and the API, not offered here)
-      delegateTitle: 'Delego çështjen',
+      // feedback 26.11.2026 item 4: Delegim / Relatim again — the same rights and flow, only the category and the words differ
+      delegate: 'Delego / Relato',
+      delegateTitle: 'Delego ose relato çështjen',
+      mode: 'Mënyra',
+      modes2: { DELEGIM: 'Delegim', RELATIM: 'Relatim' } as Record<string, string>,
+      modeExplain: {
+        DELEGIM: 'Institucioni e merr çështjen në ngarkim; avokati i Avokaturës ruan të drejtat mbi çështjen.',
+        RELATIM: 'Institucioni merr përsipër çdo detyrim të çështjes.',
+      } as Record<string, string>,
       institution: 'Institucioni',
       institutionRequired: 'Zgjidhni institucionin.',
       noMonitoring: 'Asnjë institucion nuk monitoron këtë çështje; delegohet vetëm te një institucion që është palë.',
-      explain: [
-        'Institucioni e menaxhon çështjen: mund të ndryshojë gjyqtarin dhe të regjistrojë vendimin.',
-        'Kategoria e çështjes bëhet Delegim; nënkategoria hiqet.',
-        'Lidhja e monitorimit mbyllet dhe zëvendësohet me delegimin; avokati primar mund ta anulojë më vonë.',
-      ],
-      confirmDelegate: 'Delego',
-      delegated: (name: string) => `Çështja iu delegua institucionit ${name}.`,
-      undelegate: 'Anulo delegimin',
-      undelegateTitle: 'Anulo delegimin',
+      confirmDelegate: { DELEGIM: 'Delego', RELATIM: 'Relato' } as Record<string, string>,
+      delegated: (name: string, mode: string) =>
+        mode === 'RELATIM' ? `Çështja iu relatua institucionit ${name}.` : `Çështja iu delegua institucionit ${name}.`,
+      undelegate: { DELEGIM: 'Anulo delegimin', RELATIM: 'Anulo relatimin' } as Record<string, string>,
       undelegateExplain: (name: string) =>
         `${name} do ta monitorojë sërish çështjen. Kategoria hiqet: vendoseni sërish te "Të dhënat". Juristi i institucionit mbetet.`,
-      reason: 'Arsyeja (opsionale)',
-      reasonTooLong: 'Arsyeja mund të ketë deri në 500 karaktere.',
-      confirmUndelegate: 'Anulo delegimin',
-      undelegated: 'Delegimi u anulua; institucioni e monitoron sërish çështjen.',
+      undelegated: {
+        DELEGIM: 'Delegimi u anulua; institucioni e monitoron sërish çështjen.',
+        RELATIM: 'Relatimi u anulua; institucioni e monitoron sërish çështjen.',
+      } as Record<string, string>,
     },
     /** Dokumentet (task 035) */
     documents: {

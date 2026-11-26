@@ -70,14 +70,17 @@ f AS (
          (s.open_end AND s.is_delegim AND s.lawyer_open_ok)                           AS m_deleguar,
          (s.open_end AND s.is_relatim AND s.lawyer_open_ok)                           AS m_relatuar,
          (s.open_end AND NOT s.is_deleg AND s.lawyer_open_ok)                         AS m_aktive_ndjekje,
-         -- Përfunduar: closed during the year, followed by ASH / delegated or related
+         -- Përfunduar: closed during the year, followed by ASH / delegated / related (feedback 26.11.2026 item 4:
+         -- Deleguar and Relatuar are separate columns)
          (s.closed_in_year AND NOT s.is_deleg AND s.lawyer_closed_ok)                 AS m_perfunduar_ash,
-         (s.closed_in_year AND s.is_deleg AND s.lawyer_closed_ok)                     AS m_perfunduar_deleguar,
+         (s.closed_in_year AND s.is_delegim AND s.lawyer_closed_ok)                   AS m_perfunduar_deleguar,
+         (s.closed_in_year AND s.is_relatim AND s.lawyer_closed_ok)                   AS m_perfunduar_relatuar,
          -- Transferuar: the primary lawyer was replaced during the year
          (s.transferred AND s.lawyer_open_ok)                                         AS m_transferuar,
          -- Pezulluar: open at the end and suspended
          (s.open_end AND s.is_suspended AND NOT s.is_deleg AND s.lawyer_open_ok)      AS m_pezulluar_ash,
-         (s.open_end AND s.is_suspended AND s.is_deleg AND s.lawyer_open_ok)          AS m_pezulluar_deleguar,
+         (s.open_end AND s.is_suspended AND s.is_delegim AND s.lawyer_open_ok)        AS m_pezulluar_deleguar,
+         (s.open_end AND s.is_suspended AND s.is_relatim AND s.lawyer_open_ok)        AS m_pezulluar_relatuar,
          -- Ankimuar / rekursuar: closed during the year with an appeal or recourse (report_settings
          -- statistics.appeal_columns: COMBINED shows this one; SPLIT the two below — task 053o)
          (s.closed_in_year AND (s.appealed OR s.recursed) AND s.lawyer_closed_ok)     AS m_ankimuar_rekursuar,

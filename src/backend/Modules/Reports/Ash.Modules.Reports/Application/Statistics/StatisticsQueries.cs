@@ -71,7 +71,7 @@ public sealed class StatisticsQueries(
                 m.Currency, m.PreventedAmount, m.PreventedM2, m.CausedAmount, m.CausedM2))
             .ToList();
         var results = (await connection.QueryAsync<ResultDb>(new CommandDefinition(StatisticsSql.Results, p, cancellationToken: ct)))
-            .Select(r => new StatisticsResultRow(r.ResultCode, r.ResultName, (int)r.Ash, (int)r.Deleguar))
+            .Select(r => new StatisticsResultRow(r.ResultCode, r.ResultName, (int)r.Ash, (int)r.Deleguar, (int)r.Relatuar))
             .ToList();
         var inHandRows = (await connection.QueryAsync<InHandDb>(new CommandDefinition(StatisticsSql.InHand, p, cancellationToken: ct))).ToList();
         var refs = inHandRows.Count == 0
@@ -162,6 +162,7 @@ public sealed class StatisticsQueries(
         public bool GroupedCourt { get; set; }
         public long Ash { get; set; }
         public long Deleguar { get; set; }
+        public long Relatuar { get; set; }
     }
 
     /// <summary>
@@ -187,6 +188,7 @@ public sealed class StatisticsQueries(
             {
                 values[$"res:{c.ColumnCode}:ash"] = c.Ash;
                 values[$"res:{c.ColumnCode}:del"] = c.Deleguar;
+                values[$"res:{c.ColumnCode}:rel"] = c.Relatuar;
             }
 
             foreach (var m in money.Where(m => (m.CourtId ?? -1) == key))
@@ -283,6 +285,7 @@ public sealed class StatisticsQueries(
         public string ResultName { get; set; } = string.Empty;
         public decimal Ash { get; set; }
         public decimal Deleguar { get; set; }
+        public decimal Relatuar { get; set; }
     }
 
     private sealed class MoneyDb

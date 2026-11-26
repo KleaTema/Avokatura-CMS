@@ -148,6 +148,8 @@ export function CaseUndoButtons({ detail }: { detail: CaseDetail }) {
   const [open, setOpen] = useState<HeaderAction | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const has = (code: string) => detail.permissions.includes(code)
+  // item 4: a related case says "relatim" — the same action
+  const related = detail.data.category?.code === 'RELATIM'
   const actions: { action: HeaderAction; permission: string; label: string; explain: string; done: string; leaves: boolean }[] = [
     { action: 'returnAssignment', permission: 'assignment.return', label: t.returnCase, explain: t.returnExplain, done: t.returned, leaves: true },
     {
@@ -161,9 +163,9 @@ export function CaseUndoButtons({ detail }: { detail: CaseDetail }) {
     {
       action: 'returnDelegation',
       permission: 'delegation.return',
-      label: t.returnDelegation,
-      explain: t.returnDelegationExplain,
-      done: t.delegationReturned,
+      label: related ? t.returnRelation : t.returnDelegation,
+      explain: related ? t.returnRelationExplain : t.returnDelegationExplain,
+      done: related ? t.relationReturned : t.delegationReturned,
       leaves: false,
     },
   ]

@@ -13,9 +13,11 @@ SELECT f.case_id AS CaseId
           WHEN 'aktive_ndjekje'          THEN f.m_aktive_ndjekje
           WHEN 'perfunduar_ash'          THEN f.m_perfunduar_ash
           WHEN 'perfunduar_deleguar'     THEN f.m_perfunduar_deleguar
+          WHEN 'perfunduar_relatuar'     THEN f.m_perfunduar_relatuar
           WHEN 'transferuar'             THEN f.m_transferuar
           WHEN 'pezulluar_ash'           THEN f.m_pezulluar_ash
           WHEN 'pezulluar_deleguar'      THEN f.m_pezulluar_deleguar
+          WHEN 'pezulluar_relatuar'      THEN f.m_pezulluar_relatuar
           WHEN 'ankimuar_rekursuar'      THEN f.m_ankimuar_rekursuar
           WHEN 'ankimuar'                THEN f.m_ankimuar
           WHEN 'rekursuar'               THEN f.m_rekursuar

@@ -4426,6 +4426,8 @@ export interface components {
             ash: number | string;
             /** Format: int32 */
             deleguar: number | string;
+            /** Format: int32 */
+            relatuar: number | string;
         };
         SummonsTypeAdminResponse: {
             code: string;

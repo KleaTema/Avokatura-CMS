@@ -91,8 +91,13 @@ public sealed class StatisticsExport(StatisticsQueries statistics, IAuditLog aud
                     [
                         new("result", "Rezultati", ReportColumnKind.Text, 34),
                         new("ash", "Ndjekur nga ASH", ReportColumnKind.Integer, 16),
-                        new("deleguar", "Deleguar / relatuar", ReportColumnKind.Integer, 18),
-                    ], Rows(s.Results.Select(r => new Dictionary<string, object?> { ["result"] = r.Result, ["ash"] = r.Ash, ["deleguar"] = r.Deleguar }))),
+                        // feedback 26.11.2026 item 4: Deleguar and Relatuar apart
+                        new("deleguar", "Deleguar", ReportColumnKind.Integer, 14),
+                        new("relatuar", "Relatuar", ReportColumnKind.Integer, 14),
+                    ], Rows(s.Results.Select(r => new Dictionary<string, object?>
+                    {
+                        ["result"] = r.Result, ["ash"] = r.Ash, ["deleguar"] = r.Deleguar, ["relatuar"] = r.Relatuar,
+                    }))),
                     new ExportSheet("Në dorë",
                     [
                         new("lawyer", "Avokati", ReportColumnKind.Text, 30),

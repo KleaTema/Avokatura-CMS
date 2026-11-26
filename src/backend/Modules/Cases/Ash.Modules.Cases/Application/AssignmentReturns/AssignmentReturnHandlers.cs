@@ -332,7 +332,8 @@ internal sealed class ChangeOfficeHandler(
 /// </summary>
 internal sealed class ReturnDelegationHandler(
     CasesDbContext db, CaseDataGate gate, IInstitutionDirectory institutions, IUserDirectory users, IOfficeDirectory offices,
-    IHistoryWriter history, IAuditLog audit, IEventPublisher events, ICurrentUser user, IClock clock)
+    Reference.Contracts.IReferenceData reference, IHistoryWriter history, IAuditLog audit, IEventPublisher events,
+    ICurrentUser user, IClock clock)
 {
     public async Task<Result<UndoResponse>> Handle(Guid casePublicId, UndoRequest req, CancellationToken ct)
     {
@@ -358,6 +359,8 @@ internal sealed class ReturnDelegationHandler(
 
         var reason = req.Reason!.Trim();
         var institution = (await institutions.GetByIdsAsync([delegated.InstitutionId], ct)).Single();
+        // feedback 26.11.2026 item 4: a RELATIM case says "relatimin" — the same action
+        var related = (await reference.ListCaseCategoriesAsync(ct)).FirstOrDefault(x => x.Id == c.CategoryId)?.Code == Delegation.RelatimCode;
         var refs = await users.GetRefsAsync([delegated.StartedBy, user.UserId], ct);
         var actor = refs[user.UserId];
         var now = clock.UtcNow;
@@ -380,7 +383,7 @@ internal sealed class ReturnDelegationHandler(
             c.CategoryId = null;
             c.SubcategoryId = null;
             history.Add((long)c.DossierId, (long)c.Id, HistoryEventType.DelegationReturned,
-                $"{actor.Name} ({institution.Name}) e ktheu delegimin: {reason}",
+                $"{actor.Name} ({institution.Name}) e ktheu {(related ? "relatimin" : "delegimin")}: {reason}",
                 old: new { Institution = institution.Name, Mode = CaseInstitution.Delegated },
                 @new: new { Institution = institution.Name, Mode = CaseInstitution.Monitoring, Reason = reason });
             if (await gate.SaveAsync(c, ct) is { } conflict)
@@ -401,8 +404,10 @@ internal sealed class ReturnDelegationHandler(
 
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
             details: new { Action = "RETURN_DELEGATION", InstitutionPublicId = institution.PublicId, Reason = reason });
-        await events.PublishAsync(new CaseUndelegated(c.PublicId, institution.PublicId), ct);
-        await events.PublishAsync(new AssignmentUndone(c.PublicId, AssignmentUndone.Delegation, true, actor.Name, reason,
+        await events.PublishAsync(new CaseUndelegated(c.PublicId, institution.PublicId, null,
+            related ? Delegation.RelatimCode : Delegation.DelegimCode), ct);
+        await events.PublishAsync(new AssignmentUndone(c.PublicId, related ? AssignmentUndone.Relation : AssignmentUndone.Delegation, true,
+            actor.Name, reason,
             recipients.Distinct().ToList()), ct);
         return new UndoResponse(c.RowVersion, c.LifecycleStatus);
     }

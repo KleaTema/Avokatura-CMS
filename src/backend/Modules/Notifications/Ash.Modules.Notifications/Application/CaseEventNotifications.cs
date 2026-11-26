@@ -223,7 +223,7 @@ internal sealed class CaseEventNotifications(
             return;
         }
 
-        await sender.SendAsync(NotificationTexts.CaseUndelegated(c, institution.Name, e.Reason),
+        await sender.SendAsync(NotificationTexts.CaseUndelegated(c, institution.Name, e.Reason, e.Mode == RelatedMode),
             NotificationRecipients.OfIds(await InstitutionRecipientsAsync(c, institution.Id, ct)), ct);
     }
 

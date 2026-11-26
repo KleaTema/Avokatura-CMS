@@ -23,6 +23,8 @@ public sealed record AssignmentUndone(
     public const string Secondary = "SECONDARY";
     public const string Assistant = "ASSISTANT";
     public const string Delegation = "DELEGATION";
+    /// <summary>Feedback 26.11.2026 item 4: the same as <see cref="Delegation"/> for a RELATIM case (only the words differ).</summary>
+    public const string Relation = "RELATION";
 }
 
 /// <summary>

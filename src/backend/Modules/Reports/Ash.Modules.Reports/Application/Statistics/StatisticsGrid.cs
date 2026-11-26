@@ -54,10 +54,19 @@ public static class StatisticsLayout
     private static string? Definition(string measure) =>
         StatisticsMeasures.All.FirstOrDefault(m => m.Code == measure)?.Definition;
 
-    /// <summary>The Avokat | Delegim/Relatim pair of the client's file under one header.</summary>
-    private static Node Pair(string text, string ashMeasure, string delegMeasure, string? ashLetter, string? delegLetter,
-        string ashText = "Avokat", string delegText = "Delegim/Relatim") =>
-        Group(text, Count(ashText, ashMeasure, ashLetter), Count(delegText, delegMeasure, delegLetter));
+    /// <summary>
+    /// The client's Avokat | Delegim/Relatim pair, split since feedback 26.11.2026 item 4 into Avokat | Deleguar |
+    /// Relatuar under one header; the Relatuar column takes the Deleguar column's letter with "1" (H → H1).
+    /// </summary>
+    private static Node Triple(string text, string ashMeasure, string delegMeasure, string relatMeasure, string? ashLetter,
+        string? delegLetter, string ashText = "Avokat") =>
+        Group(text, Count(ashText, ashMeasure, ashLetter), Count(Delegated, delegMeasure, delegLetter),
+            Count(Related, relatMeasure, RelatedLetter(delegLetter)));
+
+    public const string Delegated = "Deleguar";
+    public const string Related = "Relatuar";
+
+    private static string? RelatedLetter(string? delegLetter) => delegLetter is null ? null : delegLetter + "1";
 
     // the client's letters of the result pairs (ll, m … AA), in the result columns' order
     private static readonly string[] ResultLetters = ["ll", "m", "n", "nj", "O", "P", "Q", "R", "S", "T", "U", "V", "X", "Y", "Z", "AA"];
@@ -78,7 +87,7 @@ public static class StatisticsLayout
                 Count("Relatuar", "relatuar", "E"),
                 Count("Aktive", "aktive_ndjekje", "F", "C-(D+E)")),
             Group("Çështje të mbyllura",
-                Pair("Përfunduar", "perfunduar_ash", "perfunduar_deleguar", "G", "H",
+                Triple("Përfunduar", "perfunduar_ash", "perfunduar_deleguar", "perfunduar_relatuar", "G", "H",
                     ashText: "Avokat (çështje aktive të vitit aktual, mbartur ose ardhur)")),
         };
         if (!institutional)
@@ -89,14 +98,16 @@ public static class StatisticsLayout
 
         tree.Add(Group("Çështje aktive në dorë aktualisht Avokati i Shtetit", Count("Në dorë", "ne_dore", "j")));
         tree.Add(Group("Çështje aktive por që janë pezulluar nga gjykata dhe pritet të ridalë për shqyrtim gjyqësor",
-            Pair("Pezulluar", "pezulluar_ash", "pezulluar_deleguar", "k", "l")));
+            Triple("Pezulluar", "pezulluar_ash", "pezulluar_deleguar", "pezulluar_relatuar", "k", "l")));
 
-        // the results: one Avokat | Delegim/Relatim pair per column of ash_core.statistics_result_columns
+        // the results: Avokat | Deleguar | Relatuar per column of ash_core.statistics_result_columns
         var results = resultColumns.Select((c, i) => Group(c.Label,
             new Node("Avokat", Leaf: new StatisticsLeaf($"res:{c.Code}:ash", "Avokat", "count", "perfunduar_ash", c.Code, null,
                 Letter(ResultLetters, i * 2), null, Definition("perfunduar_ash"))),
-            new Node("Delegim/Relatim", Leaf: new StatisticsLeaf($"res:{c.Code}:del", "Delegim/Relatim", "count", "perfunduar_deleguar", c.Code, null,
-                Letter(ResultLetters, i * 2 + 1), null, Definition("perfunduar_deleguar"))))).ToArray();
+            new Node(Delegated, Leaf: new StatisticsLeaf($"res:{c.Code}:del", Delegated, "count", "perfunduar_deleguar", c.Code, null,
+                Letter(ResultLetters, i * 2 + 1), null, Definition("perfunduar_deleguar"))),
+            new Node(Related, Leaf: new StatisticsLeaf($"res:{c.Code}:rel", Related, "count", "perfunduar_relatuar", c.Code, null,
+                RelatedLetter(Letter(ResultLetters, i * 2 + 1)), null, Definition("perfunduar_relatuar"))))).ToArray();
         tree.Add(Group("Rezultati i çështjeve të përfunduara", results));
 
         // the damages: m² and one money column per currency (never summed across currencies)

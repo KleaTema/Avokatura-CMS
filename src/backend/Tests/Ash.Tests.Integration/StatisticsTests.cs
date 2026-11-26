@@ -164,6 +164,42 @@ public class StatisticsTests(MySqlFixture db) : IntegrationTest(db)
 
     // ---------------------------------------------------------------- the figures
 
+    /// <summary>Feedback 26.11.2026 item 4: Delegim and Relatim are separate columns — Përfunduar, Pezulluar and the results.</summary>
+    [Fact]
+    public async Task Deleguar_and_Relatuar_are_counted_in_separate_columns()
+    {
+        var s = await ScenarioAsync();
+        // closed in 2027: one RELATIM and one DELEGIM; open, suspended: one RELATIM (D, the scenario's, is DELEGIM)
+        var closedRelated = await CaseAsync(s.Office, null, 1, s.Court1, Utc(2027, 1, 10), Utc(2027, 3, 10), "RELATIM");
+        await DecisionAsync(closedRelated, "FITUAR", appealed: false, received: true, "ALL");
+        var closedDelegated = await CaseAsync(s.Office, null, 1, s.Court1, Utc(2027, 1, 11), Utc(2027, 3, 11), "DELEGIM");
+        await DecisionAsync(closedDelegated, "FITUAR", appealed: false, received: true, "ALL");
+        var suspendedRelated = await CaseAsync(s.Office, null, 1, s.Court1, Utc(2027, 2, 1), null, "RELATIM");
+        await Scalar("UPDATE cases SET is_suspended = 1 WHERE id = @id", ("@id", suspendedRelated));
+        await using var factory = Factory();
+        using var admin = factory.CreateClient().AsUser("admin@ash.local");
+
+        var y2027 = await Get(admin, "year=2027");
+        Value(y2027, null, "perfunduar_deleguar").ShouldBe(1);
+        Value(y2027, null, "perfunduar_relatuar").ShouldBe(1);
+        Value(y2027, null, "pezulluar_deleguar").ShouldBe(1);   // D
+        Value(y2027, null, "pezulluar_relatuar").ShouldBe(1);
+        Value(y2027, null, "relatuar").ShouldBe(1);
+        var won = y2027.GetProperty("results").EnumerateArray().Single(r => r.GetProperty("resultCode").GetString() == "FITUAR");
+        won.GetProperty("deleguar").GetInt32().ShouldBe(1);
+        won.GetProperty("relatuar").GetInt32().ShouldBe(1);
+        (await DrillTotal(admin, "year=2027&measure=perfunduar_relatuar")).ShouldBe(1);
+        (await DrillTotal(admin, "year=2027&measure=pezulluar_relatuar")).ShouldBe(1);
+
+        // the client's table: Avokat | Deleguar | Relatuar under "Përfunduar" and "Pezulluar"
+        var headers = y2027.GetProperty("grid").GetProperty("columns").EnumerateArray()
+            .Select(c => c.GetProperty("key").GetString()).ToList();
+        headers.ShouldContain("perfunduar_relatuar");
+        headers.ShouldContain("pezulluar_relatuar");
+        headers.IndexOf("perfunduar_relatuar").ShouldBe(headers.IndexOf("perfunduar_deleguar") + 1);
+        headers.ShouldContain(k => k!.EndsWith(":rel"));
+    }
+
     [Fact]
     public async Task Year_2027_carries_one_active_and_one_awaiting_the_reasoned_decision_and_2026_is_counted_at_its_own_points()
     {
@@ -284,6 +320,7 @@ public class StatisticsTests(MySqlFixture db) : IntegrationTest(db)
                 var code = result.GetProperty("resultCode").GetString();
                 (await DrillTotal(admin, $"year={year}&measure=perfunduar_ash&resultCode={code}")).ShouldBe(result.GetProperty("ash").GetInt32());
                 (await DrillTotal(admin, $"year={year}&measure=perfunduar_deleguar&resultCode={code}")).ShouldBe(result.GetProperty("deleguar").GetInt32());
+                (await DrillTotal(admin, $"year={year}&measure=perfunduar_relatuar&resultCode={code}")).ShouldBe(result.GetProperty("relatuar").GetInt32());
             }
         }
 

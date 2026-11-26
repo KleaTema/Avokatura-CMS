@@ -1151,3 +1151,10 @@ Every action opens the same dialog: an explanation and *Arsyeja* (required, up t
 4. **d) Assistant:** the primary removes an assistant → the reason is now required; the assistant is told with it. As the assistant *Ktheje çështjen* → who added them and the Kryetar are told.
 5. **e) Delegation:** the primary's *Anulo delegimin* now requires the reason (the institution's notification carries it). As delegim@ on a case delegated to its ministry *Ktheje delegimin* → the institution monitors again; the primary and the Kryetar are told.
 6. **Never yourself:** whoever acts gets no notification of their own action. Two tabs: undo in one, then in the other → "Të dhënat u ndryshuan…" (409).
+
+## Feedback 26.11.2026 — 4: Delegim and Relatim
+**Setup:** restart the API, `npm run gen:api`. No script.
+
+1. **The popup:** as the primary on an ACTIVE case with a monitoring institution → *Delego / Relato* → title *Delego ose relato çështjen*, *Mënyra*: *Delegim* (chosen) / *Relatim*; the text under it changes: Delegim "Institucioni e merr çështjen në ngarkim; avokati i Avokaturës ruan të drejtat mbi çështjen.", Relatim "Institucioni merr përsipër çdo detyrim të çështjes."; the institution list is the case's monitoring institutions. The button says *Delego* / *Relato*.
+2. **Relatim = Delegim:** choose *Relatim* → the category is *Relatim*; delegim@ gets the same rights as with a delegation (records the decision, changes the judge, *Ktheje relatimin*). The card says *Anulo relatimin*; the history and the notifications say "relatua" / "Relatimi përfundoi".
+3. **Statistics (Tabela 3 and 4, screen / Excel / PDF):** under *Përfunduar*, *Pezulluar* and every result column there are three columns *Avokat | Deleguar | Relatuar* (letters H, H1; l, l1; …); a related case closed in the year counts only under *Relatuar*, a delegated one only under *Deleguar*; clicking each number opens exactly those cases. The *Rezultati* sheet / card has *Deleguar* and *Relatuar* columns. *Aktive* = C-(D+E) is unchanged.

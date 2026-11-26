@@ -79,6 +79,7 @@ public static class NotificationTexts
         {
             "OFFICE" => $"{actorName} e ktheu çështjen {Case(c)} te Protokolli: {reason}",
             "DELEGATION" => $"{actorName} e ktheu delegimin e çështjes {Case(c)}: {reason}",
+            "RELATION" => $"{actorName} e ktheu relatimin e çështjes {Case(c)}: {reason}",
             _ => $"{actorName} e ktheu çështjen {Case(c)}: {reason}",
         };
         return Message(NotificationTypes.AssignmentReturned, c, "Çështja u kthye", body, Tabs.Data);
@@ -104,9 +105,10 @@ public static class NotificationTexts
                 ? $"Çështja {Case(c)} iu relatua institucionit {institution}."
                 : $"Çështja {Case(c)} iu delegua institucionit {institution}.", Tabs.Data);
 
-    public static NotificationMessage CaseUndelegated(CaseSummary c, string institution, string? reason = null) =>
-        Message(NotificationTypes.CaseUndelegated, c, "Delegimi përfundoi",
-            $"Delegimi i çështjes {Case(c)} te {institution} përfundoi; institucioni e monitoron përsëri."
+    /// <summary>Feedback 26.11.2026 item 4: "Relatimi …" for a RELATIM case.</summary>
+    public static NotificationMessage CaseUndelegated(CaseSummary c, string institution, string? reason = null, bool related = false) =>
+        Message(NotificationTypes.CaseUndelegated, c, related ? "Relatimi përfundoi" : "Delegimi përfundoi",
+            $"{(related ? "Relatimi" : "Delegimi")} i çështjes {Case(c)} te {institution} përfundoi; institucioni e monitoron përsëri."
             + (reason is null ? string.Empty : $" Arsyeja: {reason}"), Tabs.Data);
 
     /// <summary>HearingAt is UTC; the text shows it in Tirane time.</summary>

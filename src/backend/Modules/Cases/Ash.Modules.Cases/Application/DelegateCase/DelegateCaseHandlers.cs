@@ -21,6 +21,10 @@ internal static class Delegation
 {
     public const string Permission = "case.delegate";
 
+    /// <summary>The two delegation categories (feedback 26.11.2026 item 4: the same rights and flow, other words).</summary>
+    public const string DelegimCode = "DELEGIM";
+    public const string RelatimCode = "RELATIM";
+
     public static Error NotActive() =>
         Error.Conflict("case.not_active", "Delegimi ndryshohet vetëm në një çështje aktive.");
 
@@ -129,7 +133,7 @@ internal sealed class DelegateCaseHandler(
                     old: new { UserId = jurist.UserId }, @new: null);
             }
 
-            var relates = category.Code != "DELEGIM";
+            var relates = category.Code != Delegation.DelegimCode;
             history.Add((long)c.DossierId, (long)c.Id, HistoryEventType.Delegated,
                 relates
                     ? $"Çështja iu relatua institucionit {institution!.Name}."
@@ -209,7 +213,8 @@ internal sealed class UndelegateCaseHandler(
             c.CategoryId = null;
             c.SubcategoryId = null;
             history.Add((long)c.DossierId, (long)c.Id, HistoryEventType.Undelegated,
-                $"Delegimi te institucioni {institution.Name} përfundoi; institucioni e monitoron sërish çështjen.",
+                $"{(currentCategory?.Code == Delegation.RelatimCode ? "Relatimi" : "Delegimi")} te institucioni {institution.Name} përfundoi; " +
+                $"institucioni e monitoron sërish çështjen. Arsyeja: {reason}",
                 old: new { Institution = institution.Name, Category = currentCategory?.Name, Mode = CaseInstitution.Delegated },
                 @new: new { Institution = institution.Name, Category = (string?)null, Mode = CaseInstitution.Monitoring, Reason = reason });
             if (await gate.SaveAsync(c, ct) is { } conflict)
@@ -224,7 +229,8 @@ internal sealed class UndelegateCaseHandler(
 
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
             details: new { Action = "UNDELEGATE", InstitutionPublicId = institution.PublicId, Reason = reason });
-        await events.PublishAsync(new CaseUndelegated(c.PublicId, institution.PublicId, reason), ct);
+        await events.PublishAsync(new CaseUndelegated(c.PublicId, institution.PublicId, reason,
+            currentCategory?.Code == Delegation.RelatimCode ? Delegation.RelatimCode : Delegation.DelegimCode), ct);
         return new DelegationResponse(c.RowVersion, institution.PublicId, institution.Name, CaseInstitution.Monitoring, null);
     }
 }

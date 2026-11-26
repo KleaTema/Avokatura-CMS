@@ -6,6 +6,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  Radio,
+  RadioGroup,
   Stack,
   Typography,
 } from '@mui/material'
@@ -18,13 +23,14 @@ import { AppSelect } from './ui/AppSelect'
 import { preventEnterSubmit, useFullScreenDialog } from './ui/dialog'
 
 const t = sq.cases.institutions
-/** Task 054f: the popup always delegates; RELATIM stays accepted by the API and kept in the data, not offered here. */
-const DELEGATION_MODE = 'DELEGIM'
+/** Feedback 26.11.2026 item 4: Delegim (default) or Relatim — functionally identical, only the category and the words. */
+const MODES = ['DELEGIM', 'RELATIM'] as const
+type DelegationMode = (typeof MODES)[number]
 
 /**
- * "Delego çështjen" (case.delegate, the primary lawyer): the institution is one of the case's MONITORING institutions
- * (a party), with what changes. The API decides the rest — a court level without
- * delegation (Gjykata e Lartë) comes back as its message; a 409 offers "Rifresko".
+ * "Delego ose relato çështjen" (case.delegate, the primary lawyer): Delegim / Relatim, the institution is one of the
+ * case's MONITORING institutions (a party), with what the chosen mode means. The API decides the rest — a court level
+ * without delegation (Gjykata e Lartë) comes back as its message; a 409 offers "Rifresko".
  */
 export function DelegateDialog({
   detail,
@@ -33,8 +39,9 @@ export function DelegateDialog({
 }: {
   detail: CaseDetail
   onClose: () => void
-  onDone: (institutionName: string) => void
+  onDone: (institutionName: string, mode: DelegationMode) => void
 }) {
+  const [mode, setMode] = useState<DelegationMode>('DELEGIM')
   const caseId = detail.header.publicId
   const delegate = useDelegateCase(caseId)
   const outcome = useSaveOutcome(caseId)
@@ -51,8 +58,8 @@ export function DelegateDialog({
       return
     }
     try {
-      const result = await delegate.mutateAsync({ institutionPublicId: institution, mode: DELEGATION_MODE, rowVersion: Number(detail.header.rowVersion) })
-      onDone(result.institutionName)
+      const result = await delegate.mutateAsync({ institutionPublicId: institution, mode, rowVersion: Number(detail.header.rowVersion) })
+      onDone(result.institutionName, mode)
     } catch (error) {
       outcome.fail(error)
     }
@@ -73,6 +80,22 @@ export function DelegateDialog({
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {outcome.feedback}
+            <FormControl>
+              <FormLabel id="delegation-mode">{t.mode}</FormLabel>
+              <RadioGroup
+                row
+                aria-labelledby="delegation-mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value === 'RELATIM' ? 'RELATIM' : 'DELEGIM')}
+              >
+                {MODES.map((m) => (
+                  <FormControlLabel key={m} value={m} control={<Radio />} label={t.modes2[m]} />
+                ))}
+              </RadioGroup>
+            </FormControl>
+            <Typography variant="body2" color="text.secondary">
+              {t.modeExplain[mode]}
+            </Typography>
             {monitoring.length === 0 ? (
               <Alert severity="info">{t.noMonitoring}</Alert>
             ) : (
@@ -85,20 +108,12 @@ export function DelegateDialog({
                     setInstitution(value)
                     setMissing(false)
                   }}
-                  autoFocus
                   error={missing}
                   helperText={missing ? t.institutionRequired : undefined}
                   options={monitoring.map((i) => ({ value: i.institutionPublicId, label: i.name }))}
                 />
               </>
             )}
-            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-              {t.explain.map((line) => (
-                <Typography key={line} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                  {line}
-                </Typography>
-              ))}
-            </Box>
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -109,7 +124,7 @@ export function DelegateDialog({
             color="secondary"
             disabled={delegate.isPending || outcome.refreshing || monitoring.length === 0}
           >
-            {t.confirmDelegate}
+            {t.confirmDelegate[mode]}
           </Button>
         </DialogActions>
       </Box>
@@ -131,12 +146,14 @@ export function UndelegateDialog({
 }) {
   const caseId = detail.header.publicId
   const undelegate = useUndelegateCase(caseId)
+  // item 4: "Anulo delegimin" / "Anulo relatimin" by the case's category
+  const label = t.undelegate[detail.data.category?.code === 'RELATIM' ? 'RELATIM' : 'DELEGIM']
   return (
     <ReasonDialog
       caseId={caseId}
-      title={t.undelegateTitle}
+      title={label}
       explain={t.undelegateExplain(institutionName)}
-      confirmLabel={t.confirmUndelegate}
+      confirmLabel={label}
       onClose={onClose}
       onConfirm={async (reason) => {
         await undelegate.mutateAsync({ reason, rowVersion: Number(detail.header.rowVersion) })

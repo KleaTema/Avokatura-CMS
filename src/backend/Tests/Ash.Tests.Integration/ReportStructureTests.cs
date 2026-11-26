@@ -188,9 +188,21 @@ public class ReportStructureTests(MySqlFixture db) : IntegrationTest(db)
 
             var report = new StringBuilder();
             var at = 0;
+            // feedback 26.11.2026 item 4: the client's one column "Delegim/Relatim" is two — "Deleguar" (the client's
+            // letter) and "Relatuar" next to it (an extra column)
+            // (the paths are normalised: lower case, no accents or punctuation — "delegim relatim")
+            const string combined = "delegim relatim";
             foreach (var leaf in expected)
             {
-                var found = ourLeaves.FindIndex(at, l => l.Path == leaf.Path);
+                var path = leaf.Path.EndsWith(combined, StringComparison.Ordinal)
+                    ? leaf.Path[..^combined.Length] + "deleguar"
+                    : leaf.Path;
+                var found = ourLeaves.FindIndex(at, l => l.Path == path);
+                if (found >= 0 && path != leaf.Path)
+                {
+                    ourLeaves[found + 1].Path.ShouldBe(leaf.Path[..^combined.Length] + "relatuar");
+                }
+
                 if (found < 0)
                 {
                     report.AppendLine($"missing in order: {leaf.Path}");

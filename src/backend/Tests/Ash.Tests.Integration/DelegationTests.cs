@@ -78,6 +78,46 @@ public class DelegationTests(MySqlFixture db) : IntegrationTest(db)
 
     // ---------------------------------------------------------------- delegation
 
+    /// <summary>
+    /// Feedback 26.11.2026 item 4: "Relatim" next to "Delegim" — the same permissions, flow and cancel; only the category
+    /// and the words ("Anulo relatimin", the history, the notifications) differ.
+    /// </summary>
+    [Fact]
+    public async Task Relatim_works_exactly_as_Delegim_with_its_own_category_and_words()
+    {
+        await using var seed = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        var caseId = seed.ActiveCaseId;
+        var id = await PublicIdOf("cases", caseId);
+        var ministry = await PublicIdOf("institutions", seed.User("institucion").InstitutionId!.Value);
+        await using var factory = new AshApiFactory(Db);
+        using var primary = factory.CreateClient().AsUser(Primary);
+        using var delegate_ = factory.CreateClient().AsUser("delegim@ash.local");
+
+        var related = await Delegate(primary, id, caseId, ministry, mode: "RELATIM");
+        related.StatusCode.ShouldBe(HttpStatusCode.OK, await related.Content.ReadAsStringAsync(Ct));
+        (await Json(related)).GetProperty("category").GetProperty("code").GetString().ShouldBe("RELATIM");
+        (await Links(caseId)).ShouldBe("MONITORING:ended,DELEGATED:active");
+        (await Scalar($"SELECT summary FROM case_history_events WHERE case_id = {caseId} AND event_type = 'DELEGATED'"))
+            .ShouldBe("Çështja iu relatua institucionit Ministria e Financave dhe Ekonomisë.");
+        var relatimRights = await Permissions(delegate_, id);
+
+        var cancelled = await primary.PostAsJsonAsync($"/api/cases/{id}/undelegate",
+            new { reason = "Gabim në mënyrë", rowVersion = await RowVersion(caseId) }, Ct);
+        cancelled.StatusCode.ShouldBe(HttpStatusCode.OK, await cancelled.Content.ReadAsStringAsync(Ct));
+        ((string)(await Scalar($"SELECT summary FROM case_history_events WHERE case_id = {caseId} AND event_type = 'UNDELEGATED'"))!)
+            .ShouldStartWith("Relatimi te institucioni");
+        (await Scalar($"""
+            SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id
+             WHERE u.email = 'delegim@ash.local' AND n.case_id = {caseId} AND n.title = 'Relatimi përfundoi'
+            """)).ShouldBe(1L);
+
+        // the same case delegated: the institution gets exactly the same rights
+        (await Delegate(primary, id, caseId, ministry, mode: "DELEGIM")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Permissions(delegate_, id)).ShouldBe(relatimRights, ignoreOrder: true);
+        relatimRights.ShouldContain("decision.record");
+        relatimRights.ShouldContain("delegation.return");
+    }
+
     [Fact]
     public async Task Delegation_moves_the_rights_to_the_institution_and_undelegation_gives_them_back()
     {

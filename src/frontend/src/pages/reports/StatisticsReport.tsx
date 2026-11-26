@@ -146,14 +146,16 @@ export function StatisticsBody({
               { key: 'r', label: t.result },
               { key: 'a', label: t.resultAsh, align: 'right' },
               { key: 'd', label: t.resultDelegated, align: 'right' },
+              { key: 'rl', label: t.resultRelated, align: 'right' },
             ]}
             empty={s.results.length === 0 ? <EmptyState title={t.noResults} /> : undefined}
           >
             {s.results.map((r) => (
               <TableRow key={r.resultCode}>
                 <TableCell>{r.result}</TableCell>
-                {(['perfunduar_ash', 'perfunduar_deleguar'] as const).map((code) => {
-                  const value = Number(code === 'perfunduar_ash' ? r.ash : r.deleguar)
+                {/* feedback 26.11.2026 item 4: Deleguar and Relatuar apart */}
+                {(['perfunduar_ash', 'perfunduar_deleguar', 'perfunduar_relatuar'] as const).map((code) => {
+                  const value = Number(code === 'perfunduar_ash' ? r.ash : code === 'perfunduar_deleguar' ? r.deleguar : r.relatuar)
                   const name = s.measures.find((m) => m.code === code)?.name ?? code
                   return (
                     <TableCell key={code} align="right">

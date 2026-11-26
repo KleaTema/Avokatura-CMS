@@ -24,6 +24,11 @@ vjetore. Çdo përkufizim është shkruar një herë të vetme në sistem (`Stat
   nuk mblidhen kurrë mes monedhave. Sipërfaqja (m²) jepet në kolonë më vete.
 - **Kategoria (Ndjekje / Delegim / Relatim) dhe pezullimi** nuk kanë histori në sistem: për vitin në vazhdim përdoret
   vlera e sotme; për një vit të mbyllur përdoren vlerat e ngrira më 1 janar (shih "Ngrirja e vitit").
+- **Deleguar dhe Relatuar janë kolona të veçanta** (kërkesa e klientit, 26.11.2026). Ku skedari i klientit ka një
+  kolonë "Delegim/Relatim" (*Përfunduar*, *Pezulluar*, çdo kolonë e *Rezultatit*), tabela ka dy: **Deleguar** (me
+  shkronjën e klientit, p.sh. H) dhe **Relatuar** menjëherë pas saj (e njëjta shkronjë me "1", p.sh. H1). Të dyja janë
+  në ekran, në Excel, në PDF dhe në fletën *Rezultati*. Edhe vitet e ngrira ndahen, sepse ngrirja ruan veçmas Delegimin
+  dhe Relatimin. Kolona "Aktive" (C-(D+E)) dhe totalet nuk ndryshojnë.
 - **Avokati** (filtri dhe "Në dorë"): për shifrat e çështjeve të hapura — avokati primar në fund të vitit (sot për vitin
   në vazhdim); për shifrat e çështjeve të mbyllura — avokati primar në momentin e mbylljes.
 
@@ -63,10 +68,12 @@ emrat dhe përkufizimet). Mos e ndryshoni me dorë: ndryshoni kodin dhe rigjener
 | **Relatuar** | Aktive, me kategori Relatim. |  |
 | **Aktive në ndjekje** | Aktive, as të deleguara as të relatuara. |  |
 | **Përfunduar (ndjekur nga ASH)** | Të mbyllura gjatë vitit, jo të deleguara / relatuara. | Mbyllur 10.12.2026 me vendim → përfunduar në 2026. |
-| **Përfunduar (deleguar / relatuar)** | Të mbyllura gjatë vitit, të deleguara ose të relatuara. |  |
+| **Përfunduar (deleguar)** | Të mbyllura gjatë vitit, me kategori Delegim. |  |
+| **Përfunduar (relatuar)** | Të mbyllura gjatë vitit, me kategori Relatim. |  |
 | **Transferuar** | Çështjet ku avokati primar u zëvendësua (transferim) gjatë vitit. | Transferuar 01.02.2027 → 1 në 2027. |
 | **Pezulluar (ASH)** | Aktive, të pezulluara, jo të deleguara / relatuara. |  |
-| **Pezulluar (deleguar / relatuar)** | Aktive, të pezulluara, të deleguara ose të relatuara. |  |
+| **Pezulluar (deleguar)** | Aktive, të pezulluara, me kategori Delegim. |  |
+| **Pezulluar (relatuar)** | Aktive, të pezulluara, me kategori Relatim. |  |
 | **Ankimuar / rekursuar** | Të mbyllura gjatë vitit, me vendim të ankimuar ose të rekursuar. |  |
 | **Ankimuar** | Të mbyllura gjatë vitit, me vendim të ankimuar (shkalla I). Vitet e ngrira para detyrës 053o kanë këtu edhe rekurset (atëherë ishin një masë). |  |
 | **Rekurs** | Të mbyllura gjatë vitit, me vendim të rekursuar (shkalla II). |  |
