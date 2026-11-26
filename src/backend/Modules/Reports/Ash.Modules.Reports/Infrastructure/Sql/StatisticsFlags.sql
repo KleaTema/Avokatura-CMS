@@ -69,7 +69,11 @@ f AS (
          (s.open_end AND s.lawyer_open_ok)                                            AS m_aktive,
          (s.open_end AND s.is_delegim AND s.lawyer_open_ok)                           AS m_deleguar,
          (s.open_end AND s.is_relatim AND s.lawyer_open_ok)                           AS m_relatuar,
-         (s.open_end AND NOT s.is_deleg AND s.lawyer_open_ok)                         AS m_aktive_ndjekje,
+         -- Aktive (F, "Lloji i çështjes") = C-(D+E), exactly, per level: in Total (C) and neither Deleguar (D) nor
+         -- Relatuar (E). A TYPE of case (followed by the Avokatura), not "open at the end": a level closed during the
+         -- year stays in it, as in C (fix of 26.11.2026 — it used to be open_end only, so F ≠ C-(D+E))
+         ((s.open_start OR s.reg_in_year) AND s.lawyer_open_ok
+          AND NOT (s.open_end AND (s.is_delegim OR s.is_relatim)))                    AS m_aktive_ndjekje,
          -- Përfunduar: closed during the year, followed by ASH / delegated / related (feedback 26.11.2026 item 4:
          -- Deleguar and Relatuar are separate columns)
          (s.closed_in_year AND NOT s.is_deleg AND s.lawyer_closed_ok)                 AS m_perfunduar_ash,

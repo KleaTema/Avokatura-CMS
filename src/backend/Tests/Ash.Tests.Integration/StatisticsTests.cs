@@ -164,6 +164,127 @@ public class StatisticsTests(MySqlFixture db) : IntegrationTest(db)
 
     // ---------------------------------------------------------------- the figures
 
+    /// <summary>
+    /// The client's formula row is an invariant: for every column of Tabela 3 and Tabela 4 that has a formula under its
+    /// letter (C = A+B, F = C-(D+E), any other), the formula holds on every court row AND the TOTAL row — on data with
+    /// delegated, related, closed and open cases. Fix of 26.11.2026: F was "open at the end", so F ≠ C-(D+E).
+    /// </summary>
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task Every_formula_of_the_formula_row_holds_on_every_row_and_the_total(int table)
+    {
+        var s = await ScenarioAsync();
+        // more of every kind at court 1: related open / closed, delegated closed, followed by ASH closed and open
+        var relatedOpen = await CaseAsync(s.Office, null, 1, s.Court1, Utc(2027, 2, 1), null, "RELATIM");
+        var relatedClosed = await CaseAsync(s.Office, null, 1, s.Court1, Utc(2027, 2, 2), Utc(2027, 4, 2), "RELATIM");
+        var delegatedClosed = await CaseAsync(s.Office, null, 1, s.Court1, Utc(2026, 6, 3), Utc(2027, 4, 3), "DELEGIM");
+        var ashClosed = await CaseAsync(s.Office, null, 1, s.Court2, Utc(2027, 2, 4), Utc(2027, 5, 4));
+        foreach (var id in new[] { relatedOpen, relatedClosed, delegatedClosed, ashClosed })
+        {
+            // Tabela 4: the ministry is a party of each
+            await Scalar("""
+                INSERT INTO case_parties (case_id, party_role_id, party_kind, institution_id, display_name, created_by)
+                SELECT @c, id, 'INSTITUTION', @i, 'Ministria', @u FROM party_roles WHERE code = 'I_PADITUR'
+                """, ("@c", id), ("@i", s.Ministry), ("@u", await UserId("protokoll@ash.local")));
+        }
+
+        await using var factory = Factory();
+        using var admin = factory.CreateClient().AsUser("admin@ash.local");
+        foreach (var year in new[] { 2026, 2027 })
+        {
+            var query = table == 6 ? $"year={year}&table=6&institutionId={await PublicIdOf("institutions", s.Ministry)}" : $"year={year}";
+            var grid = (await Get(admin, query)).GetProperty("grid");
+            var columns = grid.GetProperty("columns").EnumerateArray().ToList();
+            var keyOf = columns.Where(c => c.GetProperty("letter").ValueKind == JsonValueKind.String)
+                .ToDictionary(c => c.GetProperty("letter").GetString()!, c => c.GetProperty("key").GetString()!);
+            var formulas = columns.Where(c => c.GetProperty("formula").ValueKind == JsonValueKind.String).ToList();
+            formulas.Select(c => c.GetProperty("formula").GetString()).ShouldBe(["A+B", "C-(D+E)"]); // the client's whole row
+
+            var rows = grid.GetProperty("rows").EnumerateArray().ToList();
+            rows.ShouldContain(r => r.GetProperty("courtId").ValueKind == JsonValueKind.Null); // TOTALI is checked too
+            foreach (var row in rows)
+            {
+                var values = row.GetProperty("values");
+                decimal ValueOf(string letter) => values.TryGetProperty(keyOf[letter], out var v) ? v.GetDecimal() : 0m;
+                foreach (var column in formulas)
+                {
+                    var formula = column.GetProperty("formula").GetString()!;
+                    var actual = values.GetProperty(column.GetProperty("key").GetString()!).GetDecimal();
+                    actual.ShouldBe(Evaluate(formula, ValueOf),
+                        $"table {table}, {year}, {row.GetProperty("court").GetString()}: {column.GetProperty("letter").GetString()} = {formula}");
+                }
+            }
+        }
+    }
+
+    /// <summary>The client's formulas: letters, + and -, parentheses (e.g. "C-(D+E)").</summary>
+    private static decimal Evaluate(string formula, Func<string, decimal> value)
+    {
+        var at = 0;
+        decimal Sum()
+        {
+            var total = Term();
+            while (at < formula.Length && formula[at] is '+' or '-')
+            {
+                var sign = formula[at++];
+                var next = Term();
+                total = sign == '+' ? total + next : total - next;
+            }
+
+            return total;
+        }
+
+        decimal Term()
+        {
+            if (formula[at] == '(')
+            {
+                at++;
+                var inner = Sum();
+                at++; // ')'
+                return inner;
+            }
+
+            var start = at;
+            while (at < formula.Length && char.IsLetter(formula[at]))
+            {
+                at++;
+            }
+
+            return value(formula[start..at]);
+        }
+
+        return Sum();
+    }
+
+    /// <summary>The reported case: C = 3 (all registered in the year), E = 1 (related, open), F = C-(D+E) = 2, and F's drill-down lists exactly those 2.</summary>
+    [Fact]
+    public async Task Aktive_F_is_C_minus_delegated_and_related_and_its_drill_down_lists_exactly_those_cases()
+    {
+        var office = await Id("SELECT id FROM offices WHERE code = 'TR'");
+        var court = await Id("SELECT id FROM courts WHERE name = 'Gjykata e Shkallës së Parë Tiranë'");
+        var closed = await CaseAsync(office, null, 1, court, Utc(2026, 3, 1), Utc(2026, 9, 1));
+        var open = await CaseAsync(office, null, 1, court, Utc(2026, 4, 1), Utc(2026, 10, 1));
+        await CaseAsync(office, null, 1, court, Utc(2026, 5, 1), null, "RELATIM");
+        await using var factory = Factory();
+        using var admin = factory.CreateClient().AsUser("admin@ash.local");
+
+        var y2026 = await Get(admin, "year=2026");
+        var c = Value(y2026, court, "total");
+        var d = Value(y2026, court, "deleguar");
+        var e = Value(y2026, court, "relatuar");
+        var f = Value(y2026, court, "aktive_ndjekje");
+        f.ShouldBe(c - (d + e));
+
+        var listed = await admin.GetFromJsonAsync<JsonElement>($"{Stats}/cases?year=2026&measure=aktive_ndjekje&courtId={court}&limit=100", Ct);
+        listed.GetProperty("total").GetInt32().ShouldBe(f);
+        var codes = listed.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("caseCode").GetString()).ToList();
+        foreach (var id in new[] { closed, open })
+        {
+            codes.ShouldContain((string)(await Scalar("SELECT case_code FROM cases WHERE id = @id", ("@id", id)))!);
+        }
+    }
+
     /// <summary>Feedback 26.11.2026 item 4: Delegim and Relatim are separate columns — Përfunduar, Pezulluar and the results.</summary>
     [Fact]
     public async Task Deleguar_and_Relatuar_are_counted_in_separate_columns()
@@ -220,7 +341,7 @@ public class StatisticsTests(MySqlFixture db) : IntegrationTest(db)
         Value(y2027, null, "perfunduar_ash").ShouldBe(1);                    // B, closed 1.3.2027
         Value(y2027, null, "aktive").ShouldBe(3);                            // today: A/2, C, D
         Value(y2027, null, "deleguar").ShouldBe(1);
-        Value(y2027, null, "aktive_ndjekje").ShouldBe(2);
+        Value(y2027, null, "aktive_ndjekje").ShouldBe(3);                    // C-(D+E) = 4-(1+0): B, closed in 2027, included
         Value(y2027, null, "pezulluar_deleguar").ShouldBe(1);
 
         // 2026, a closed year without snapshot: computed live, with the warning

@@ -38,8 +38,11 @@ public static class StatisticsMeasures
             "Aktive, me kategori Delegim."),
         new("relatuar", "Relatuar",
             "Aktive, me kategori Relatim."),
+        // fix of 26.11.2026: a TYPE of case, the table's own formula C-(D+E) — not "open at the end"
         new("aktive_ndjekje", "Aktive në ndjekje",
-            "Aktive, as të deleguara as të relatuara."),
+            "Lloji i çështjes: çështjet e Totalit (C) që ndiqen nga Avokatura, d.m.th. Totali pa të deleguarat (D) dhe " +
+            "pa të relatuarat (E): F = C-(D+E). Përfshin edhe çështjet e mbyllura gjatë vitit.",
+            "C = 3, D = 0, E = 1 → F = 2."),
         new("perfunduar_ash", "Përfunduar (ndjekur nga ASH)",
             "Të mbyllura gjatë vitit, jo të deleguara / relatuara.",
             "Mbyllur 10.12.2026 me vendim → përfunduar në 2026."),

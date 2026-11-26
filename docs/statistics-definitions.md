@@ -43,7 +43,7 @@ ndryshohet vetëm një rresht i tabelës ose një vlerë e `report_settings`.
 | Ankimuar / Rekurs | Dy kolona të veçanta, si në tabelë. **NË PRITJE TË KONFIRMIMIT NGA KLIENTI** | `report_settings`: `statistics.appeal_columns` = SPLIT (ose COMBINED) | Q-053o-3a: "'Ankimuar' dhe 'Rekurs' janë dy kolona të veçanta (si në tabelë), apo një masë e vetme?" |
 | Qeliza pa grup "Mbartur nga vitet e kaluara ardhur vendimi" (kolonat AJ/AK) | Nuk shfaqet (e njëjta masë është kolona e fundit). **NË PRITJE TË KONFIRMIMIT NGA KLIENTI** | `report_settings`: `statistics.carried_orphan` = HIDE (ose SHOW) | Q-053o-3b: "Qeliza 'Mbartur nga vitet e kaluara ardhur vendimi' pranë formulës, pa titull grupi, është mbetje apo një kolonë më vete?" |
 | "Vlera" (M2 \| Monedha) e raportit të çështjeve të mbyllura | Vlera e padisë. **NË PRITJE TË KONFIRMIMIT NGA KLIENTI** | `report_settings`: `reports.closed_value` = CLAIM (ose DECISION) | Q-053o-5: "Në raportin e çështjeve të mbyllura, 'Vlera' (M2 \| Monedha) është vlera e padisë apo vlera sipas vendimit?" |
-| "Aktive" e grupit "Lloji i çështjes" | Aktive në ndjekje (të hapura në fund të vitit, as të deleguara as të relatuara). Formula e tabelës "C-(D+E)" (Total − Deleguar − Relatuar) shfaqet si te klienti, por numri llogaritet sipas përkufizimit tonë: Totali përfshin edhe çështjet e mbyllura gjatë vitit. **NË PRITJE TË KONFIRMIMIT NGA KLIENTI** | `StatisticsFlags.sql` (m_aktive_ndjekje) | Q-053o-6: "'Aktive' = C-(D+E) do të thotë Total − Deleguar − Relatuar, ku Totali përfshin edhe të mbyllurat; apo duhet të jetë numri i çështjeve ende të hapura?" |
+| "Aktive" e grupit "Lloji i çështjes" | **Lloj çështjeje, jo status:** çështjet që ndiqen nga vetë Avokatura — Totali (C) pa të deleguarat (D) dhe pa të relatuarat (E). Numri është gjithmonë **F = C-(D+E)**, si formula e tabelës, në çdo rresht dhe te TOTALI; përfshin edhe çështjet e mbyllura gjatë vitit (si C). (Rregulluar më 26.11.2026: më parë numëroheshin vetëm të hapurat në fund të vitit, prandaj F nuk përputhej me formulën.) | `StatisticsFlags.sql` (m_aktive_ndjekje) | Q-053o-6 merr përgjigje nga formula e klientit: Total − Deleguar − Relatuar. |
 
 **Shënim për vitet e ngrira para detyrës 053o:** "Ankimuar" përmban edhe rekurset (atëherë ishin një masë) dhe pozita
 e shtetit nuk ishte ruajtur (përdoret rreshti ANY i hartës).
@@ -66,7 +66,7 @@ emrat dhe përkufizimet). Mos e ndryshoni me dorë: ndryshoni kodin dhe rigjener
 | **Aktive** | Çështjet e hapura në fund të vitit (sot për vitin në vazhdim). | E mbyllur 01.03.2027 → aktive në fund të 2026, jo në 2027. |
 | **Deleguar** | Aktive, me kategori Delegim. |  |
 | **Relatuar** | Aktive, me kategori Relatim. |  |
-| **Aktive në ndjekje** | Aktive, as të deleguara as të relatuara. |  |
+| **Aktive në ndjekje** | Lloji i çështjes: çështjet e Totalit (C) që ndiqen nga Avokatura, d.m.th. Totali pa të deleguarat (D) dhe pa të relatuarat (E): F = C-(D+E). Përfshin edhe çështjet e mbyllura gjatë vitit. | C = 3, D = 0, E = 1 → F = 2. |
 | **Përfunduar (ndjekur nga ASH)** | Të mbyllura gjatë vitit, jo të deleguara / relatuara. | Mbyllur 10.12.2026 me vendim → përfunduar në 2026. |
 | **Përfunduar (deleguar)** | Të mbyllura gjatë vitit, me kategori Delegim. |  |
 | **Përfunduar (relatuar)** | Të mbyllura gjatë vitit, me kategori Relatim. |  |
