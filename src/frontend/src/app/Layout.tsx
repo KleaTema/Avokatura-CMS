@@ -53,7 +53,8 @@ export function Layout() {
   return (
     // one SignalR connection for the whole logged-in session (task 040), and one for the chat (task 050)
     <NotificationsProvider>
-    <ChatProvider meId={me.data?.publicId}>
+    {/* no chat menu (the Monitor) → no /hubs/chat connection */}
+    <ChatProvider meId={me.data?.publicId} enabled={me.data?.menus.includes('chat') ?? false}>
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default', '@media print': { display: 'block', bgcolor: 'common.white' } }}>
       {/* printing prints the page only (task 031): no header, no sidebar; "contents" keeps the flex layout on screen */}
       <Box sx={{ display: 'contents', displayPrint: 'none' }}>

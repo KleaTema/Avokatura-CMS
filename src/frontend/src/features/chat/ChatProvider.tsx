@@ -31,9 +31,18 @@ const participantsSchema = z.object({ conversationId: z.string() })
  * on every message. After a reconnect every thread fetches what is newer than it shows, and the badges reload. Chat
  * messages never create bell notifications. Also sets the browser tab title: notifications + chat unread, "(5) ASH".
  */
-export function ChatProvider({ meId, children }: { meId: string | undefined; children: ReactNode }) {
+export function ChatProvider({
+  meId,
+  enabled,
+  children,
+}: {
+  meId: string | undefined
+  /** false without the chat menu (the Monitor): no /hubs/chat connection, no unread count */
+  enabled: boolean
+  children: ReactNode
+}) {
   const qc = useQueryClient()
-  const unread = useChatUnread(true)
+  const unread = useChatUnread(enabled)
   const listeners = useRef(new Set<(event: ChatEvent) => void>())
   const { unread: notificationsUnread } = useNotificationsState()
   // read inside the hub handlers without reconnecting when it arrives
@@ -52,6 +61,7 @@ export function ChatProvider({ meId, children }: { meId: string | undefined; chi
   }, [qc, emit])
 
   useEffect(() => {
+    if (!enabled) return
     let disposed = false
     const connection = buildHub(HUB_PATH)
     const onMessage = (kind: 'message.new' | 'message.edited' | 'message.deleted') => (payload: unknown) => {
@@ -95,9 +105,9 @@ export function ChatProvider({ meId, children }: { meId: string | undefined; chi
       cancelRetry()
       if (connection.state !== HubConnectionState.Disconnected) void connection.stop()
     }
-  }, [qc, emit, refreshAfterGap])
+  }, [enabled, qc, emit, refreshAfterGap])
 
-  const chatUnread = unread.data?.unread
+  const chatUnread = enabled ? unread.data?.unread : undefined
   const total = (notificationsUnread ?? 0) + (chatUnread ?? 0)
   useEffect(() => {
     document.title = total ? sq.notifications.tabTitleWithCount(total) : sq.notifications.tabTitle

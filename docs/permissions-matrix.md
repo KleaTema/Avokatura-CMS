@@ -57,6 +57,11 @@ Columns, the case each one is checked on:
 - **A DELEGIM / RELATIM category** removes `case.set_category` for everyone: it changes through the delegation.
 - **The Protokoll's corrections** apply only while REGISTERED, on its own registrations (task 053j) or its office's.
 
+## Menu "Chat" (`menu.chat`, by role)
+Kryetar, Avokat Shteti, Ndihmës ligjor, Institucioni, Juristi and Administratori have it; the Protokoll does not. The
+**Monitoruesi has no chat** (client feedback 26.11.2026, script 037): no "Chat" menu, no unread badge, no `/hubs/chat`
+connection, and the API refuses its case chat (no `chat.case`, not a participant: the two rows above).
+
 ## Primar vs sekondar (task 053i)
 - **Only the primary** may delete documents, change the judge, set the category, priority and status, and delegate.
 - **Both** record and complete the decision and archive (D1), and both edit the data, parties, hearings and object.
