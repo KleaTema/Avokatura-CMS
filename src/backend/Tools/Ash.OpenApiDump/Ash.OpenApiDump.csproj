@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Dev-only: writes the API's OpenAPI document (/openapi/v1.json) from an in-process host to a file, so the frontend
+    types (openapi-typescript) can be regenerated without restarting a running API. Not referenced by Ash.Api, not
+    published, not in any Docker image.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+    <RootNamespace>Ash.OpenApiDump</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Host\Ash.Api\Ash.Api.csproj" />
+  </ItemGroup>
+</Project>
