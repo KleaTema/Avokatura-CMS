@@ -1,0 +1,30 @@
+namespace Ash.Modules.Cases.Contracts;
+
+/// <summary>
+/// Feedback 26.11.2026 item 6 — the codes of "Roli juaj" in the case header, in display order: the case roles, then the
+/// access basis. The UI names them (sq.ts); several are shown together ("Avokat primar · Kryetar i zyrës").
+/// </summary>
+public static class CaseRoleCodes
+{
+    // case roles
+    public const string PrimaryLawyer = "PRIMARY_LAWYER";
+    public const string SecondaryLawyer = "SECONDARY_LAWYER";
+    public const string LegalAssistant = "LEGAL_ASSISTANT";
+    public const string InstitutionJurist = "INSTITUTION_JURIST";
+    public const string InstitutionDelegated = "INSTITUTION_DELEGATED";
+    public const string Registrar = "REGISTRAR";
+
+    // the access basis
+    public const string OfficeHead = "OFFICE_HEAD";
+    public const string SupervisingHead = "SUPERVISING_HEAD";
+    public const string Monitor = "MONITOR";
+    public const string InstitutionMonitoring = "INSTITUTION_MONITORING";
+    public const string Admin = "ADMIN";
+    public const string EarlierLevel = "EARLIER_LEVEL";
+
+    public static readonly IReadOnlyList<string> Order =
+    [
+        PrimaryLawyer, SecondaryLawyer, LegalAssistant, InstitutionJurist, InstitutionDelegated, Registrar,
+        OfficeHead, SupervisingHead, Monitor, InstitutionMonitoring, Admin, EarlierLevel,
+    ];
+}

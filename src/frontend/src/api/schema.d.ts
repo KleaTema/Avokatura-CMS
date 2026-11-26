@@ -3566,6 +3566,7 @@ export interface components {
             levels: components["schemas"]["CaseLevelView"][];
             permissions: string[];
             returnedToRegistry: null | components["schemas"]["ReturnedToRegistryView"];
+            myRoles: string[];
         };
         GetMeResponse: {
             /** Format: uuid */

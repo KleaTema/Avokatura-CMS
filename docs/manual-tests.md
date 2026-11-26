@@ -1182,3 +1182,9 @@ The date rules (unchanged unless said): a hearing at any past or future time (a 
 1. As monitor@: no *Chat* in the menu, no unread badge; DevTools → Network: no `/hubs/chat` connection and no `/api/chat/unread`.
 2. Open any case: no *Chat* tab; `/cases/{id}/chat` typed in the address bar shows "nuk keni leje".
 3. `POST /api/chat/cases/{id}/conversation` as the Monitor → 403.
+
+## Feedback 26.11.2026 — 6: "Roli juaj" in the case header
+**Setup:** restart the API, `npm run gen:api`.
+
+1. Under the case code, next to the priority: *Roli juaj: …* — avokat1 *Avokat primar*, avokat2 *Avokat sekondar*, ndihmes *Ndihmës ligjor*, jurist *Jurist i caktuar*, delegim@ on a delegated case *Institucion me delegim*, the Protokoll on its registration *Regjistruesi (Protokoll)*, kryetar@ *Kryetar i zyrës*, a supervising Kryetar *Kryetar mbikëqyrës*, monitor@ *Monitorues*, institucion@ *Institucion monitorues*, admin@ *Administrator*, an earlier level opened from a later one *Shkallë e mëparshme — vetëm lexim*.
+2. **Several:** the Kryetar who is also the primary sees *Avokat primar · Kryetar i zyrës* (the case role first).

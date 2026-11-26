@@ -1,4 +1,4 @@
-import { Alert, Box, Button, CircularProgress, Link as MuiLink, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, CircularProgress, Link as MuiLink, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { Archive, ArrowLeft, Lock, UserPlus } from 'lucide-react'
 import { AssignLawyerDialog } from '../../components/AssignLawyerDialog'
 import { HeaderPrioritySelect } from '../../components/caseData/HeaderPrioritySelect'
@@ -165,6 +165,13 @@ export function CasePage() {
               />
             )}
             {header.isSuspended && <StatusChip kind="suspended" size="medium" />}
+            {/* feedback 26.11.2026 item 6: "Roli juaj" — the API's myRoles (CaseAccessService), case roles first */}
+            {c.myRoles.length > 0 && (
+              <Chip
+                variant="outlined"
+                label={`${sq.cases.myRoles.label}: ${c.myRoles.map((r) => sq.cases.myRoles.names[r] ?? r).join(' · ')}`}
+              />
+            )}
           </Stack>
           <Typography variant="body2" color="text.secondary">
             <strong>{t.court}:</strong> {data.courtName}

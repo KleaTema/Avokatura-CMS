@@ -19,7 +19,9 @@ public sealed record GetCaseResponse(
     IReadOnlyList<CaseLevelView> Levels,
     IReadOnlyList<string> Permissions,
     /// <summary>Feedback 26.11.2026 item 1a: the office Kryetar returned the case to the Protokoll (null otherwise).</summary>
-    ReturnedToRegistryView? ReturnedToRegistry);
+    ReturnedToRegistryView? ReturnedToRegistry,
+    /// <summary>Feedback 26.11.2026 item 6: "Roli juaj" — CaseRoleCodes, case roles first (CaseAccessService.GetMyRolesAsync).</summary>
+    IReadOnlyList<string> MyRoles);
 
 /// <summary>When and by whom the case was returned to the Protokoll, with the reason; the office it was in.</summary>
 public sealed record ReturnedToRegistryView(DateTime At, string ByName, string Reason, string OfficeName);

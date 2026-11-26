@@ -63,6 +63,85 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
         return false;
     }
 
+    /// <summary>
+    /// Feedback 26.11.2026 item 6: "Roli juaj" — the user's current case roles (assignments, the delegated
+    /// institution, the registrar), then the access basis (the office's Kryetar, the supervising Kryetar, the Monitor,
+    /// the monitoring institution, the administrator; an earlier level seen read-only), in <see cref="CaseRoleCodes.Order"/>.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetMyRolesAsync(long caseId, CancellationToken cancellationToken = default)
+    {
+        var access = await GetAsync(caseId, cancellationToken);
+        if (!access.CanView)
+        {
+            return [];
+        }
+
+        if (access.ReadOnlyEarlierLevel)
+        {
+            return [CaseRoleCodes.EarlierLevel];
+        }
+
+        var id = (ulong)caseId;
+        var userId = (uint)user.UserId;
+        var c = await db.Cases.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.OfficeId, x.RegisteredBy }).SingleAsync(cancellationToken);
+        var roles = new HashSet<string>();
+        foreach (var role in await db.CaseAssignments.AsNoTracking()
+                     .Where(a => a.CaseId == id && a.UserId == userId && a.EndedAt == null)
+                     .Select(a => a.CaseRole).ToListAsync(cancellationToken))
+        {
+            roles.Add(role); // PRIMARY_LAWYER, SECONDARY_LAWYER, LEGAL_ASSISTANT, INSTITUTION_JURIST: the same codes
+        }
+
+        if (user.InstitutionId is { } institutionId)
+        {
+            var modes = await db.CaseInstitutions.AsNoTracking()
+                .Where(l => l.CaseId == id && l.EndedAt == null && l.InstitutionId == (uint)institutionId)
+                .Select(l => l.LinkMode).ToListAsync(cancellationToken);
+            if (modes.Contains(CaseInstitution.Delegated) && user.Roles.Contains(CaseScopeSpec.InstitutionDelegate))
+            {
+                roles.Add(CaseRoleCodes.InstitutionDelegated);
+            }
+
+            if (modes.Contains(CaseInstitution.Monitoring) && user.Roles.Contains(InstitutionUserRole))
+            {
+                roles.Add(CaseRoleCodes.InstitutionMonitoring);
+            }
+        }
+
+        if (c.RegisteredBy == userId && user.HasPermission(EditRegistrationPermission))
+        {
+            roles.Add(CaseRoleCodes.Registrar);
+        }
+
+        if (user.Roles.Contains(OfficeHeadRole) && user.OfficeId == c.OfficeId)
+        {
+            roles.Add(CaseRoleCodes.OfficeHead);
+        }
+        else if (user.HasPermission(CaseScopeQuery.ViewSupervisedPermission)
+                 && await db.Cases.Where(x => x.Id == id).AnyAsync(CaseScopeQuery.Supervised(db, user.UserId), cancellationToken))
+        {
+            roles.Add(CaseRoleCodes.SupervisingHead);
+        }
+
+        if (user.Roles.Contains(MonitorRole))
+        {
+            roles.Add(CaseRoleCodes.Monitor);
+        }
+
+        if (user.Roles.Contains(AdminRole))
+        {
+            roles.Add(CaseRoleCodes.Admin);
+        }
+
+        return CaseRoleCodes.Order.Where(roles.Contains).ToList();
+    }
+
+    private const string OfficeHeadRole = "OFFICE_HEAD";
+    private const string MonitorRole = "MONITOR";
+    private const string AdminRole = "ADMIN";
+    private const string InstitutionUserRole = "INSTITUTION_USER";
+
     public const string LinkPreviousPermission = "case.link_previous";
     public const string ViewPermission = "case.view";
     public const string EditRegistrationPermission = "case.edit_registration";

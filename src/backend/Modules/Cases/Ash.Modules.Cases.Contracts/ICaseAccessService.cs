@@ -34,6 +34,12 @@ public interface ICaseAccessService
     Task<bool> IsReadOnlyEarlierLevelAsync(long caseId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Feedback 26.11.2026 item 6 ("Roli juaj"): why the current user is on this case — the case roles first, then the
+    /// access basis (<see cref="CaseRoleCodes"/>), from the same data the access decision uses. Empty without view.
+    /// </summary>
+    Task<IReadOnlyList<string>> GetMyRolesAsync(long caseId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Dossier-wide documents (no level, task 034): true when the user can view ANY level of the dossier. A document of
     /// a level follows that level (Documents' DocumentAccess, task 053f) — since client decision D2 a later level opens
     /// every earlier one completely (the appeal lawyer reads the first-instance file), never backwards.

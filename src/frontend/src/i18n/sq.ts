@@ -1061,6 +1061,24 @@ export const sq = {
       added: (name: string) => `${name} u shtua si ndihmës ligjor.`,
       removed: (name: string) => `${name} u hoq nga çështja.`,
     },
+    /** feedback 26.11.2026 item 6: "Roli juaj" in the case header (codes from the API: CaseRoleCodes) */
+    myRoles: {
+      label: 'Roli juaj',
+      names: {
+        PRIMARY_LAWYER: 'Avokat primar',
+        SECONDARY_LAWYER: 'Avokat sekondar',
+        LEGAL_ASSISTANT: 'Ndihmës ligjor',
+        INSTITUTION_JURIST: 'Jurist i caktuar',
+        INSTITUTION_DELEGATED: 'Institucion me delegim',
+        REGISTRAR: 'Regjistruesi (Protokoll)',
+        OFFICE_HEAD: 'Kryetar i zyrës',
+        SUPERVISING_HEAD: 'Kryetar mbikëqyrës',
+        MONITOR: 'Monitorues',
+        INSTITUTION_MONITORING: 'Institucion monitorues',
+        ADMIN: 'Administrator',
+        EARLIER_LEVEL: 'Shkallë e mëparshme — vetëm lexim',
+      } as Record<string, string>,
+    },
     /** feedback 26.11.2026 item 1: undo / return an assignment, always with a reason */
     undo: {
       reason: 'Arsyeja',
