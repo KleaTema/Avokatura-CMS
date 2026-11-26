@@ -284,6 +284,35 @@ public class ChatTests(MySqlFixture db) : IntegrationTest(db)
         (await Json(direct)).GetProperty("title").GetString().ShouldBe("Biseda lejohet vetëm brenda çështjes.");
     }
 
+    /// <summary>
+    /// Feedback 26.11.2026 item 3: the Monitor has no chat — no "Chat" menu (script 037), the case page offers no chat
+    /// (no chat.case, no chat.admin), and the API refuses its case chat (403) though it views every case.
+    /// </summary>
+    [Fact]
+    public async Task The_Monitor_has_no_chat_and_the_API_refuses_its_case_chat()
+    {
+        await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        await using var factory = new AshApiFactory(Db);
+        var casePublicId = await PublicIdOf("cases", s.ActiveCaseId);
+        using var monitor = factory.CreateClient().AsUser("monitor@ash.local");
+
+        var me = await Json(await monitor.GetAsync("/api/identity/me", Ct));
+        me.GetProperty("menus").EnumerateArray().Select(m => m.GetString()).ShouldNotContain("chat");
+        var detail = await Json(await monitor.GetAsync($"/api/cases/{casePublicId}", Ct)); // it views the case …
+        var permissions = detail.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ToList();
+        permissions.ShouldNotContain("chat.case");
+        me.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ShouldNotContain("chat.admin");
+
+        // … but its chat is refused
+        (await monitor.PostAsync($"/api/chat/cases/{casePublicId}/conversation", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        using var avokat1 = factory.CreateClient().AsUser("avokat1@ash.local");
+        var opened = await Json(await avokat1.PostAsync($"/api/chat/cases/{casePublicId}/conversation", null, Ct));
+        var conversation = opened.GetProperty("id").GetGuid();
+        (await monitor.GetAsync($"/api/chat/conversations/{conversation}/messages", Ct)).IsSuccessStatusCode.ShouldBeFalse();
+        (await monitor.PostAsJsonAsync($"/api/chat/conversations/{conversation}/messages", new { body = "Përshëndetje" }, Ct))
+            .IsSuccessStatusCode.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task After_a_transfer_the_old_lawyer_leaves_the_chat_and_its_group()
     {

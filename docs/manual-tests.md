@@ -1175,3 +1175,10 @@ The date rules (unchanged unless said): a hearing at any past or future time (a 
 2. **All or nothing:** fill only the date (or only the time, or the type's text) → the missing fields are required, with the message at the field ("Data dhe ora e seancës janë të detyrueshme." …). The labels get their asterisk once the block is in use.
 3. *Vazhdo në shkallën e radhës*: the same rule.
 4. **Unchanged:** duplicate detection (act number, court, parties), the Kryetar's notification, the data reminders (they count from the primary's assignment) and the dashboard counters (a case without a hearing is simply not in "Seancat e javës").
+
+## Feedback 26.11.2026 — 3: no chat for the Monitor
+**Setup:** run the migrator (script 037), restart the API.
+
+1. As monitor@: no *Chat* in the menu, no unread badge; DevTools → Network: no `/hubs/chat` connection and no `/api/chat/unread`.
+2. Open any case: no *Chat* tab; `/cases/{id}/chat` typed in the address bar shows "nuk keni leje".
+3. `POST /api/chat/cases/{id}/conversation` as the Monitor → 403.
