@@ -20,6 +20,24 @@ public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTes
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>
+    /// The reset between tests keeps users and their roles: the seed's grant of STATE_LAWYER to kryetar@ would leak into
+    /// every later test (the Kryetar suddenly a lawyer in the pickers and the filters). Taken back here.
+    /// </summary>
+    public override async ValueTask DisposeAsync()
+    {
+        await using var connection = new MySqlConnection(Db.AppConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("""
+            DELETE ur FROM user_roles ur
+              JOIN users u ON u.id = ur.user_id
+              JOIN roles r ON r.id = ur.role_id
+             WHERE u.email = 'kryetar@ash.local' AND r.code = 'STATE_LAWYER'
+            """, connection);
+        await command.ExecuteNonQueryAsync();
+        await base.DisposeAsync();
+    }
+
     private async Task<long> Count(string sql)
     {
         await using var connection = new MySqlConnection(Db.RootConnectionString);

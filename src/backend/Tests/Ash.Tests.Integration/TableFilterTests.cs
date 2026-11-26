@@ -37,12 +37,15 @@ public class TableFilterTests(MySqlFixture db) : IntegrationTest(db)
                 : [])).ToList();
     }
 
+    private const string OpenStatuses = "REGISTERED:Regjistruar,ACTIVE:Aktive,AWAITING_NEXT:Ankimuar — në pritje të shkallës tjetër";
+
     [Theory]
-    [InlineData("kryetar@ash.local", "office", "REGISTERED:Regjistruar,ACTIVE:Aktive")]
-    [InlineData("monitor@ash.local", "all", "REGISTERED:Regjistruar,ACTIVE:Aktive")]
-    [InlineData("avokat1@ash.local", "mine", "REGISTERED:Regjistruar,ACTIVE:Aktive")]
+    // feedback 26.11.2026 item 7: the open tabs also hold the appealed levels awaiting the next one
+    [InlineData("kryetar@ash.local", "office", OpenStatuses)]
+    [InlineData("monitor@ash.local", "all", OpenStatuses)]
+    [InlineData("avokat1@ash.local", "mine", OpenStatuses)]
     [InlineData("kryetar@ash.local", "unassigned", "")] // REGISTERED only: no status filter
-    [InlineData("protokoll@ash.local", "registered", "REGISTERED:Regjistruar,ACTIVE:Aktive")] // task 054d
+    [InlineData("protokoll@ash.local", "registered", OpenStatuses)] // task 054d
     public async Task The_case_status_filter_offers_the_statuses_of_the_tab_with_the_chip_names_and_no_duplicates(
         string user, string tab, string expected)
     {

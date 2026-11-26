@@ -12,7 +12,6 @@
   <ItemGroup>
     <!-- the real API in-process (the same host the integration tests use): every change goes through its handlers -->
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-    <PackageReference Include="PDFsharp-MigraDoc" />
     <PackageReference Include="DocumentFormat.OpenXml" />
   </ItemGroup>
   <ItemGroup>
