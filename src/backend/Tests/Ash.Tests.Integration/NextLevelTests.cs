@@ -116,6 +116,25 @@ public class NextLevelTests(MySqlFixture db) : IntegrationTest(db)
 
     private static string NextLevelPath(Guid previous) => $"/api/cases/{previous}/next-level";
 
+    /// <summary>Feedback 26.11.2026 item 5: the next level's first hearing is optional too (same rule as a registration).</summary>
+    [Fact]
+    public async Task The_next_level_registers_without_a_first_hearing()
+    {
+        await using var factory = new AshApiFactory(Db);
+        using var client = factory.CreateClient().AsUser(Protokoll);
+        var first = await RegisterFirstLevel(client);
+        var body = await NextLevelBody();
+        body["firstHearing"] = null;
+
+        var response = await client.PostAsJsonAsync(NextLevelPath(first.PublicId), body, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        var code = (await Json(response)).GetProperty("caseCode").GetString()!;
+        var nextId = Convert.ToInt64(await Scalar($"SELECT id FROM cases WHERE case_code = '{code}'"));
+        (await Scalar($"SELECT COUNT(*) FROM case_hearings WHERE case_id = {nextId}")).ShouldBe(0L);
+        (await Scalar($"SELECT next_hearing_at IS NULL FROM cases WHERE id = {nextId}")).ShouldBe(1L);
+    }
+
     [Fact]
     public async Task Closed_first_level_continues_at_level_two_with_parties_and_links_and_stays_unchanged()
     {

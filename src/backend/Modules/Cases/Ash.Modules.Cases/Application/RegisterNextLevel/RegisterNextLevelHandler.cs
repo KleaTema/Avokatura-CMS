@@ -115,7 +115,11 @@ internal sealed class RegisterNextLevelHandler(
             return conflict;
         }
 
-        support.AddFirstHearing(next, lookups, form.FirstHearing!, hearingUtc!.Value);
+        // item 5: the same rule at the next level — the first hearing is optional
+        if (hearingUtc is { } firstAt)
+        {
+            support.AddFirstHearing(next, lookups, form.FirstHearing!, firstAt);
+        }
         var caseId = (long)next.Id;
         history.Add((long)dossier.Id, caseId, HistoryEventType.CaseCreatedFromPrevious,
             $"Çështja {next.CaseCode} u krijua nga {previous.CaseCode} (fletëthirrja nr. {summonsNumber}).",

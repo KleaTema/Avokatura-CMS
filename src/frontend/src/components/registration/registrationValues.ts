@@ -89,7 +89,8 @@ export const buildRegistrationSchema = (mode: RegistrationMode, isOtherHearingTy
       showAllJudges: z.boolean(),
       hearingDate: pickerValue,
       hearingTime: pickerValue,
-      hearingTypeCode: z.string().min(1, v.hearingTypeRequired),
+      // feedback 26.11.2026 item 5: the hearing block is optional (all or nothing, below)
+      hearingTypeCode: z.string(),
       hearingOtherText: z.string(),
       // the next level copies the object, the plaintiff and the defendant; more parties are optional there
       objectText: mode === 'new' ? requiredText(4000, v.objectRequired) : z.string(),
@@ -109,10 +110,14 @@ export const buildRegistrationSchema = (mode: RegistrationMode, isOtherHearingTy
         else if (received !== null && act > received) issue('actDate', v.actDateAfterReceived)
       }
 
-      checkHearing(f.hearingDate, f.hearingTime, issue)
-      const other = f.hearingOtherText.trim()
-      if (isOtherHearingType(f.hearingTypeCode) && (other.length === 0 || other.length > 200)) {
-        ctx.addIssue({ code: 'custom', path: ['hearingOtherText'], message: v.hearingOtherRequired })
+      // the first hearing: no field filled = no hearing; any field filled = date, time and type required
+      if (hasFirstHearing(f)) {
+        checkHearing(f.hearingDate, f.hearingTime, issue)
+        if (!f.hearingTypeCode) issue('hearingTypeCode', v.hearingTypeRequired)
+        const other = f.hearingOtherText.trim()
+        if (isOtherHearingType(f.hearingTypeCode) && (other.length === 0 || other.length > 200)) {
+          ctx.addIssue({ code: 'custom', path: ['hearingOtherText'], message: v.hearingOtherRequired })
+        }
       }
     })
 
@@ -137,6 +142,13 @@ export const emptyRegistrationValues = (keep?: KeptValues, mode: RegistrationMod
   officePublicId: '',
 })
 
+/**
+ * Feedback 26.11.2026 item 5: the first hearing is filled in when its date, time or type text is (the type itself has
+ * a default and does not count).
+ */
+export const hasFirstHearing = (f: Pick<RegistrationValues, 'hearingDate' | 'hearingTime' | 'hearingOtherText'>): boolean =>
+  f.hearingDate !== null || f.hearingTime !== null || f.hearingOtherText.trim().length > 0
+
 /** The registration request (task 016 shape). The next level sends the same minus object text and parties. */
 export function toRegisterRequest(f: RegistrationValues, isOtherHearing: boolean, confirm: boolean): RegisterCaseRequest {
   return {
@@ -149,11 +161,14 @@ export function toRegisterRequest(f: RegistrationValues, isOtherHearing: boolean
     courtId: Number(f.courtId),
     judgeId: f.judge ? Number(f.judge.id) : null,
     objectText: f.objectText.trim(),
-    firstHearing: {
-      at: utcIsoOf(f.hearingDate, f.hearingTime),
-      hearingTypeCode: f.hearingTypeCode,
-      otherTypeText: isOtherHearing ? f.hearingOtherText.trim() : null,
-    },
+    // item 5: no hearing filled → none sent ("Seanca e radhës: —")
+    firstHearing: hasFirstHearing(f)
+      ? {
+          at: utcIsoOf(f.hearingDate, f.hearingTime),
+          hearingTypeCode: f.hearingTypeCode,
+          otherTypeText: isOtherHearing ? f.hearingOtherText.trim() : null,
+        }
+      : null,
     parties: f.parties.map(toPartyRequest),
     confirmPossibleDuplicate: confirm,
     officePublicId: f.officePublicId || null,

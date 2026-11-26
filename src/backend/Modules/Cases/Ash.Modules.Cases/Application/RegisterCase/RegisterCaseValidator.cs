@@ -64,9 +64,10 @@ internal static partial class RegisterCaseValidator
             ValidateParties(req.Parties, errors);
         }
 
-        if (req.FirstHearing is null)
+        // feedback 26.11.2026 item 5: the first hearing is optional — all or nothing: an empty block is no hearing, any
+        // field filled makes the block's required fields (date and time) apply
+        if (!HasHearing(req.FirstHearing))
         {
-            errors.Add("firstHearing", "Seanca e parë është e detyrueshme.");
             return null;
         }
 
@@ -83,6 +84,12 @@ internal static partial class RegisterCaseValidator
 
         return hearingUtc;
     }
+
+    /// <summary>Item 5: the hearing block has at least one field filled (date/time, type or its text).</summary>
+    public static bool HasHearing([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] FirstHearingRequest? hearing) =>
+        hearing is not null
+        && (!string.IsNullOrWhiteSpace(hearing.At) || !string.IsNullOrWhiteSpace(hearing.HearingTypeCode)
+            || !string.IsNullOrWhiteSpace(hearing.OtherTypeText));
 
     /// <summary>
     /// A hearing date and time: required, ISO 8601 WITH an offset or Z (a bare local time would be ambiguous),

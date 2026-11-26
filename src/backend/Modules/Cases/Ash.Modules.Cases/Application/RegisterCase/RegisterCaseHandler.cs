@@ -97,7 +97,11 @@ internal sealed class RegisterCaseHandler(
         };
         db.Cases.Add(registered);
         await db.SaveChangesAsync(ct);
-        support.AddFirstHearing(registered, lookups, req.FirstHearing!, hearingUtc!.Value);
+        // item 5: the first hearing is optional ("Seanca e radhës: —" without it)
+        if (hearingUtc is { } firstAt)
+        {
+            support.AddFirstHearing(registered, lookups, req.FirstHearing!, firstAt);
+        }
 
         // 7. History, audit and the event — same transaction
         var caseId = (long)registered.Id;

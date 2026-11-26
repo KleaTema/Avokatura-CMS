@@ -1167,3 +1167,11 @@ The date rules (unchanged unless said): a hearing at any past or future time (a 
 2. **Entered directly as held:** *Shto seancë*, a past date → the switch *Seanca është zhvilluar (U zhvillua)* (its hint suggests it) → *Përshkrimi* becomes required, *Cakto seancën e radhës* appears → save → the hearing is *U zhvillua*, no red "Seanca kaloi"; the next hearing (if given) is the case's next one; the history shows *Seanca u shtua si e zhvilluar* and *u zhvillua*. A future date with the switch → "Një seancë e zhvilluar duhet të jetë në të kaluarën." The monitoring institution (no hearing.edit) does not see the switch.
 3. **No reminders for the past:** no "Seancë nesër" for a hearing entered late (held or past).
 4. **Decision:** a decision dated months ago (after the act date) is saved; tomorrow's date → "Data e vendimit nuk mund të jetë në të ardhmen."
+
+## Feedback 26.11.2026 — 5: the first hearing is optional at registration
+**Setup:** restart the API. No script.
+
+1. *Regjistro çështje të re* without the hearing block (the type keeps its default) → saved; the case page shows *Seanca e radhës: —*; the Kryetar is told as usual; no hearing in *Seancat*.
+2. **All or nothing:** fill only the date (or only the time, or the type's text) → the missing fields are required, with the message at the field ("Data dhe ora e seancës janë të detyrueshme." …). The labels get their asterisk once the block is in use.
+3. *Vazhdo në shkallën e radhës*: the same rule.
+4. **Unchanged:** duplicate detection (act number, court, parties), the Kryetar's notification, the data reminders (they count from the primary's assignment) and the dashboard counters (a case without a hearing is simply not in "Seancat e javës").

@@ -139,7 +139,6 @@ public class RegisterCaseTests(MySqlFixture db) : IntegrationTest(db)
     [InlineData("courtId")]
     [InlineData("judgeId")]
     [InlineData("objectText")]
-    [InlineData("firstHearing")]
     [InlineData("firstHearing.at")]
     public async Task Missing_required_field_returns_400_with_that_field(string field)
     {
@@ -148,7 +147,10 @@ public class RegisterCaseTests(MySqlFixture db) : IntegrationTest(db)
         var body = await ValidBody();
         if (field == "firstHearing.at")
         {
-            ((Dictionary<string, object?>)body["firstHearing"]!)["at"] = null;
+            // feedback 26.11.2026 item 5: the hearing is optional, but a block with a type and no date is incomplete
+            var hearing = (Dictionary<string, object?>)body["firstHearing"]!;
+            hearing["at"] = null;
+            hearing["hearingTypeCode"] = "GJYQESORE";
         }
         else
         {
@@ -162,6 +164,30 @@ public class RegisterCaseTests(MySqlFixture db) : IntegrationTest(db)
         errors.TryGetProperty(field, out var messages).ShouldBeTrue(field);
         messages[0].GetString().ShouldNotBeNullOrWhiteSpace();
         (await Count("dossiers")).ShouldBe(0);
+    }
+
+    /// <summary>Feedback 26.11.2026 item 5: the first hearing is optional — none, or an empty block, registers without one.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Without_a_first_hearing_the_case_registers_with_no_next_hearing(bool emptyBlock)
+    {
+        await using var factory = new AshApiFactory(Db);
+        using var client = factory.CreateClient().AsUser(Protokoll);
+        var body = await ValidBody();
+        body["firstHearing"] = emptyBlock
+            ? new Dictionary<string, object?> { ["at"] = null, ["hearingTypeCode"] = "", ["otherTypeText"] = " " }
+            : null;
+
+        var response = await client.PostAsJsonAsync(Path, body, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        var caseId = Convert.ToInt64(await Scalar("SELECT MAX(id) FROM cases"));
+        (await Scalar($"SELECT next_hearing_at IS NULL FROM cases WHERE id = {caseId}")).ShouldBe(1L);
+        (await Scalar($"SELECT COUNT(*) FROM case_hearings WHERE case_id = {caseId}")).ShouldBe(0L);
+        (await Scalar($"SELECT lifecycle_status FROM cases WHERE id = {caseId}")).ShouldBe("REGISTERED");
+        // the Kryetar is told as usual
+        (await Scalar($"SELECT COUNT(*) FROM notifications WHERE case_id = {caseId} AND notification_type = 'CASE_REGISTERED'")).ShouldBe(1L);
     }
 
     [Fact]

@@ -1701,6 +1701,9 @@ export const sq = {
         /** the next level: the parties added to the copied plaintiff and defendant (task 053j) */
         moreParties: 'Palë të tjera (nëse ka)',
       },
+      /** feedback 26.11.2026 item 5 */
+      hearingOptional:
+        'Opsionale. Nëse e plotësoni, data, ora dhe lloji janë të detyrueshme; pa seancë, "Seanca e radhës" mbetet bosh.',
       fields: {
         /** task 053j: the office that follows the case — pre-filled from the court that issued the summons */
         office: 'Zyra që e ndjek',

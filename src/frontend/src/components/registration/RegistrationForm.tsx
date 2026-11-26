@@ -61,6 +61,7 @@ import {
   scrollToFirstError,
   toFormPath,
   toRegisterRequest,
+  hasFirstHearing,
   type RegistrationMode,
   type RegistrationValues,
 } from './registrationValues'
@@ -144,6 +145,8 @@ export function RegistrationForm({
   }, [officesFor, courtOffice, setValue])
   const today = todayValue()
   const isOtherHearing = (hearingTypes.data ?? []).some((h) => h.code === hearingTypeCode && h.isOther)
+  const [hearingDate, hearingTime, hearingOtherText] = useWatch({ control, name: ['hearingDate', 'hearingTime', 'hearingOtherText'] })
+  const hearingFilled = hasFirstHearing({ hearingDate, hearingTime, hearingOtherText })
 
   const courtList = useMemo(() => courts.data ?? [], [courts.data])
   const courtName = (id: string | null) => courtList.find((c) => String(c.id) === id)?.name
@@ -485,12 +488,16 @@ export function RegistrationForm({
         </FormSection>
 
         <FormSection title={t.sections.hearing}>
+          {/* feedback 26.11.2026 item 5: optional — all or nothing */}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            {t.hearingOptional}
+          </Typography>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
             <DateField
               control={control}
               name="hearingDate"
               label={t.fields.hearingDate}
-              required
+              required={hearingFilled}
               error={errors.hearingDate?.message}
             />
             <Controller
@@ -502,7 +509,7 @@ export function RegistrationForm({
                   onChange={field.onChange}
                   inputRef={field.ref}
                   label={t.fields.hearingTime}
-                  required
+                  required={hearingFilled}
                   fullWidth
                   sx={{ width: { xs: '100%', md: 150 }, flexShrink: 0 }}
                   error={!!errors.hearingTime}
@@ -515,7 +522,7 @@ export function RegistrationForm({
               control={control}
               render={({ field }) => (
                 <AppSelect
-                  required
+                  required={hearingFilled}
                   name={field.name}
                   value={field.value}
                   onChange={field.onChange}
