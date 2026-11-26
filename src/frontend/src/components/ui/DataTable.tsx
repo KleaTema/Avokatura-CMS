@@ -31,6 +31,8 @@ export interface DataColumn {
    * "Vlera e padisë" over M2 | Monedha; a column without a group then spans both header rows.
    */
   group?: string
+  /** table rule 2: an actions / icon column — drop it with withoutEmptyColumns when no row has content for it */
+  optional?: boolean
 }
 
 interface HeaderCell {
@@ -109,6 +111,8 @@ export function DataTable({
     <Box>
       <TableContainer component={Paper} variant="outlined" sx={{ overflowX: 'auto', maxHeight }}>
         {/* task 053o: the header stays on top while the table scrolls (sticky by default) */}
+        {/* table rules (tableStyles.ts): chips are never truncated (the theme, every Table); optional columns go when
+            empty (withoutEmptyColumns) */}
         <Table size="small" aria-label={label} stickyHeader={stickyHeader ?? true} sx={minWidth ? { minWidth } : undefined}>
           <TableHead>
             {headerRows.map((cells, rowIndex) => (

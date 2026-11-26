@@ -17,7 +17,8 @@ import { TableFilterBar } from '../../components/filters/TableFilterBar'
 import { useUrlFilters } from '../../components/filters/useUrlFilters'
 import { CodeText } from '../../components/ui/CodeText'
 import { useTableFilters } from '../../features/filters/api'
-import { DataTable, PaginationFooter } from '../../components/ui/DataTable'
+import { DataTable, PaginationFooter, type DataColumn } from '../../components/ui/DataTable'
+import { withoutEmptyColumns } from '../../components/ui/tableStyles'
 import { useClientPaging } from '../../lib/paging'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -43,6 +44,19 @@ export function CodeFormatPage() {
     return fields[key]
   }
   const paging = useClientPaging((formats.data ?? []).filter((f) => matchesFilters(f, url.filters, url.values, field)))
+  // table rule 2: "Veprime" only when a row of the page can be activated (the active format has no action)
+  const hasActions = paging.items.some((f) => !f.isActive)
+  const columns = withoutEmptyColumns<DataColumn>(
+    [
+      { key: 'template', label: t.columns.template },
+      { key: 'digits', label: t.columns.randomDigits, align: 'right' },
+      { key: 'note', label: t.columns.note },
+      { key: 'createdAt', label: t.columns.createdAt },
+      { key: 'status', label: t.columns.status },
+      { key: 'actions', label: sq.common.actions, align: 'right', optional: true },
+    ],
+    () => hasActions,
+  )
 
   if (isForbidden(formats.error)) return <ForbiddenPage />
 
@@ -67,14 +81,7 @@ export function CodeFormatPage() {
       <DataTable
         label={t.title}
         loading={formats.isPending}
-        columns={[
-          { key: 'template', label: t.columns.template },
-          { key: 'digits', label: t.columns.randomDigits, align: 'right' },
-          { key: 'note', label: t.columns.note },
-          { key: 'createdAt', label: t.columns.createdAt },
-          { key: 'status', label: t.columns.status },
-          { key: 'actions', label: sq.common.actions, align: 'right' },
-        ]}
+        columns={columns}
         empty={formats.isSuccess && formats.data.length === 0 && <EmptyState title={t.empty} />}
         footer={<PaginationFooter mode="numbered" paging={paging} />}
       >
@@ -89,13 +96,15 @@ export function CodeFormatPage() {
                   <TableCell>
                     {f.isActive ? <Chip size="small" color="success" label={t.activeChip} /> : t.inactive}
                   </TableCell>
-                  <TableCell align="right">
-                    {!f.isActive && (
-                      <Button size="small" onClick={() => setActivating(f)} aria-label={`${t.activate}: ${f.template}`}>
-                        {t.activate}
-                      </Button>
-                    )}
-                  </TableCell>
+                  {hasActions && (
+                    <TableCell align="right">
+                      {!f.isActive && (
+                        <Button size="small" onClick={() => setActivating(f)} aria-label={`${t.activate}: ${f.template}`}>
+                          {t.activate}
+                        </Button>
+                      )}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
       </DataTable>

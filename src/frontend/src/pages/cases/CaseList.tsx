@@ -39,6 +39,7 @@ import { addDays, formatDateTime, tiraneDateOf, todayInTirane } from '../../lib/
 import { useKeysetPaging } from '../../lib/paging'
 import { problemMessage } from '../../lib/problem'
 import { useLiveSearch } from '../../lib/useLiveSearch'
+import { statusColumnWidth, withoutEmptyColumns } from '../../components/ui/tableStyles'
 
 const t = sq.cases.list
 
@@ -63,6 +64,8 @@ interface Column {
   width?: { xs: string | number; md: string | number }
   phone: boolean
   classification?: boolean
+  /** table rule 2 (tableStyles.ts): an icon column, dropped when no row of the page has content for it */
+  optional?: boolean
 }
 
 // On a phone the court is shown under the code (its own column would be a few pixels wide).
@@ -74,7 +77,7 @@ const COLUMNS: Column[] = [
   { key: 'hearing', label: t.columns.nextHearing, phoneLabel: t.columns.hearingShort, width: { xs: 92, md: 150 }, phone: true },
   { key: 'priority', label: t.columns.priority, width: { xs: 0, md: 120 }, phone: false, classification: true },
   { key: 'status', label: t.columns.status, width: { xs: 112, md: 120 }, phone: true },
-  { key: 'suspended', label: '', width: { xs: 28, md: 44 }, phone: true, classification: true },
+  { key: 'suspended', label: '', width: { xs: 28, md: 44 }, phone: true, classification: true, optional: true },
 ]
 
 /** "Pa avokat" for a user who may assign: the (always empty) lawyer column becomes the assign button. */
@@ -179,8 +182,18 @@ export function CaseListPage() {
   const navigate = useNavigate()
   const canContinue = permissions.includes('case.link_previous')
   const continueCase = (publicId: string) => navigate(`/cases/continue?case=${encodeURIComponent(publicId)}`)
-  const columns = COLUMNS.filter((c) => classification || !c.classification).map((c) =>
-    canAssign && c.key === 'lawyer' ? ASSIGN_COLUMN : c,
+  // table rules (tableStyles.ts): the suspended icon column only when a row of the page is suspended; the status
+  // column as wide as its longest label needs (on about two lines), never truncated
+  const statusLabels = items.map(statusLabelOf)
+  const columns = withoutEmptyColumns(
+    COLUMNS.filter((c) => classification || !c.classification).map((c) =>
+      canAssign && c.key === 'lawyer'
+        ? ASSIGN_COLUMN
+        : c.key === 'status'
+          ? { ...c, width: { xs: statusColumnWidth(statusLabels, true), md: statusColumnWidth(statusLabels, false) } }
+          : c,
+    ),
+    (key) => key !== 'suspended' || items.some((i) => i.isSuspended),
   )
   // any filter in use (the search, a column filter or a dashboard card's filter)
   const anyFilter = filterDefs.some((f) => hasValue(url.values[f.key])) || filters.filter !== ''
@@ -283,7 +296,12 @@ export function CaseListPage() {
         <Box>
           <Paper variant="outlined">
             {/* div-based table: every body row is a real <a>, which a <tr> cannot be */}
-            <Table component="div" size="small" sx={{ tableLayout: 'fixed', width: '100%' }} aria-label={t.tabs[tab] ?? sq.cases.title}>
+            <Table
+              component="div"
+              size="small"
+              sx={{ tableLayout: 'fixed', width: '100%' }}
+              aria-label={t.tabs[tab] ?? sq.cases.title}
+            >
               <TableHead component="div">
                 <TableRow component="div">
                   {columns.map((c) => (
@@ -361,6 +379,14 @@ export function CaseListPage() {
 }
 
 const FROM_LIST: FromCaseList = { listDepth: 1 }
+
+/** The status column's text of a row (the chip's label; also sizes the column). */
+function statusLabelOf(item: CaseListItem): string {
+  if (item.awaitingNextLevel) return t.awaitingBadge
+  if (item.isArchived) return t.archivedBadge
+  if (item.continuedToCode) return t.continuedBadge(item.continuedToCode)
+  return sq.cases.status[item.status] ?? item.status
+}
 
 /**
  * One case as a real link: Tab reaches it, Enter opens it, Ctrl/middle-click opens a new tab. With `onAssign` the row
@@ -486,7 +512,10 @@ function CaseRow({
     ) : item.isArchived ? (
       <Chip size="small" variant="outlined" label={t.archivedBadge} />
     ) : item.continuedToCode ? (
-      <Chip size="small" variant="outlined" label={t.continuedBadge(item.continuedToCode)} />
+      // the full code of the next level in a tooltip as well (table rule 1: never truncated)
+      <Tooltip title={item.continuedToCode}>
+        <Chip size="small" variant="outlined" label={t.continuedBadge(item.continuedToCode)} />
+      </Tooltip>
     ) : (
       <StatusChip kind="status" value={item.status} />
     ),
@@ -500,7 +529,12 @@ function CaseRow({
   }
 
   const cells = columns.map((c) => (
-    <TableCell key={c.key} component="div" sx={{ ...CELL_PADDING, ...(c.phone ? {} : HIDE_ON_PHONE), overflow: 'hidden' }}>
+    <TableCell
+      key={c.key}
+      component="div"
+      // the status cell never clips its chip (table rule 1); the others keep their text inside
+      sx={{ ...CELL_PADDING, ...(c.phone ? {} : HIDE_ON_PHONE), overflow: c.key === 'status' ? 'visible' : 'hidden' }}
+    >
       {cell[c.key]}
     </TableCell>
   ))

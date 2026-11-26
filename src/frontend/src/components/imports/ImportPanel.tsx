@@ -254,6 +254,7 @@ function Preview({
 }) {
   const s = view.summary
   const writable = Number(s.new) + Number(s.changed)
+  const withDetails = view.rows.some((r) => r.errors.length > 0 || r.changes.length > 0 || !!r.message)
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Stack spacing={2}>
@@ -293,7 +294,8 @@ function Preview({
                 <TableCell>{t.rowColumns.key}</TableCell>
                 <TableCell>{t.rowColumns.name}</TableCell>
                 <TableCell>{t.rowColumns.status}</TableCell>
-                <TableCell>{t.rowColumns.details}</TableCell>
+                {/* table rule 2: the details column only when a row has errors, changes or a message */}
+                {withDetails && <TableCell>{t.rowColumns.details}</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -305,9 +307,11 @@ function Preview({
                   <TableCell>
                     <Chip size="small" color={statusColor(r.status)} label={t.statuses[r.status] ?? r.status} />
                   </TableCell>
-                  <TableCell>
-                    <Details row={r} />
-                  </TableCell>
+                  {withDetails && (
+                    <TableCell>
+                      <Details row={r} />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

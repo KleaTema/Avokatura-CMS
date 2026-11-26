@@ -88,6 +88,15 @@ Every list, table and picker gets search unless it will never have more than ~10
 - Tables: 10 rows by default with the shared pagination footer (keyset Para/Pas for server lists, numbered for client lists); never infinite scroll in tables.
   (`PaginationFooter` in `components/ui/DataTable.tsx`: `mode="keyset"` with `useKeysetPaging()` and the API's `total`,
   `mode="numbered"` with `useClientPaging(items)`; page and size live in the URL, so Back returns to the same page.)
+- **Table rule 1 — chips are never truncated.** A status (or any) chip in a table shows its whole label; a long one
+  wraps to two lines (at spaces: a case code stays whole), never an ellipsis. The theme applies it to EVERY MUI
+  `Table` (`MuiTable` override with `tableChipsSx`, `components/ui/tableStyles.ts`) — never undo it with a cell's
+  `overflow: hidden` / `noWrap` around a chip. A status column sizes to its content: `statusColumnWidth(labels, phone)`
+  for a fixed-layout table; it stays visible at 390 px. Put a code that a chip shortens in a tooltip as well.
+- **Table rule 2 — no empty trailing column.** An actions / icon column is `optional: true` (`DataColumn`, or the
+  page's own column type) and goes through `withoutEmptyColumns(columns, hasContent)`: rendered only when at least one
+  row on the page has something for it (and its cells only then). No filler / spacer column: the columns fill the width.
+- Check both at 1366, 1920 and 390 px, as every role that sees the table.
 ## Dates and times
 Always use components/AppDatePicker and AppTimePicker (DD.MM.YYYY, 24h, 5-minute steps). Click opens the picker; Tab focus does not. Never a plain text field for dates or times.
 Not needed: lists that are always tiny (file types, code formats).

@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material'
 import type {} from '@mui/x-date-pickers/themeAugmentation'
 import { tokens, tones } from './tokens'
+import { tableChipsSx } from '../components/ui/tableStyles'
 
 const c = tokens.color
 
@@ -78,6 +79,11 @@ export const theme = createTheme({
     },
     // task 053o: clearly a table — a navy header band with white bold text, visible vertical and horizontal cell lines,
     // light zebra rows; the same look on paper (print keeps the colours)
+    // table rule 1 (27.11.2026): a chip inside ANY table — DataTable, the case list, the admin lists — is never
+    // truncated; its label wraps instead (tableStyles.ts)
+    MuiTable: {
+      styleOverrides: { root: tableChipsSx },
+    },
     MuiTableHead: {
       styleOverrides: { root: { backgroundColor: c.tableHeader } },
     },
