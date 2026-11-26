@@ -125,7 +125,14 @@ export function HearingsTab({ detail }: { detail: CaseDetail }) {
         )}
       </SectionCard>
 
-      {open?.kind === 'add' && <AddHearingDialog caseId={caseId} onClose={() => setOpen(null)} onDone={done} />}
+      {open?.kind === 'add' && (
+        <AddHearingDialog
+          caseId={caseId}
+          onClose={() => setOpen(null)}
+          onDone={done}
+          canComplete={detail.permissions.includes('hearing.edit')}
+        />
+      )}
       {open?.kind === 'complete' && (
         <CompleteHearingDialog caseId={caseId} hearingId={open.hearingId} onClose={() => setOpen(null)} onDone={done} />
       )}

@@ -2783,6 +2783,8 @@ export interface components {
             hearingTypeCode: null | string;
             otherTypeText: null | string;
             description: null | string;
+            alreadyHeld?: null | boolean;
+            next?: null | components["schemas"]["NextHearingRequest"];
         };
         AgendaItem: {
             /** Format: uuid */

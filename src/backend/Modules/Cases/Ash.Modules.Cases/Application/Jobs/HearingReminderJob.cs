@@ -68,7 +68,9 @@ internal sealed class HearingReminderJob(
                 from h in db.CaseHearings.AsNoTracking()
                 join c in db.Cases.AsNoTracking() on h.CaseId equals c.Id
                 join d in db.Dossiers.AsNoTracking() on c.DossierId equals d.Id
+                // feedback 26.11.2026 item 2: never a hearing already past (entered late) — only SCHEDULED ones still ahead
                 where h.Status == CaseHearing.Scheduled && h.ScheduledAt >= startUtc && h.ScheduledAt < endUtc
+                      && h.ScheduledAt > nowUtc
                       && c.LifecycleStatus != Case.Closed && d.ArchivedAt == null
                 orderby h.ScheduledAt, h.Id
                 select new { h.Id, h.PublicId, h.ScheduledAt, CasePublicId = c.PublicId })

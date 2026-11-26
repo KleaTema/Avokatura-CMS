@@ -65,6 +65,81 @@ public class HearingTests(MySqlFixture db) : IntegrationTest(db)
 
     private Task<object?> CaseRowVersion(long caseId) => Scalar($"SELECT row_version FROM cases WHERE id = {caseId}");
 
+    // ---------------------------------------------------------------- feedback 26.11.2026 item 2: past dates
+
+    [Fact]
+    public async Task A_past_hearing_is_accepted_and_reschedules_and_completes_in_the_past_too()
+    {
+        var s = await SetupAsync();
+        await using var seedOwner = s.Seed;
+        await using var factoryOwner = s.Factory;
+        var past = DateTime.UtcNow.Date.AddDays(-20).AddHours(8);
+
+        // add: a past time is a warning, not an error (entered late)
+        var body = await Add(s.Primary, s.Case, past);
+        body.GetProperty("warnings").EnumerateArray().Select(w => w.GetProperty("code").GetString()).ShouldContain("hearing.in_past");
+        var hearing = body.GetProperty("hearing");
+        hearing.GetProperty("isOverdue").GetBoolean().ShouldBeTrue();
+
+        // edit: moved to another past time
+        var moved = await s.Primary.PutAsJsonAsync($"/api/cases/{s.Case}/hearings/{hearing.GetProperty("publicId").GetGuid()}",
+            new { at = Iso(past.AddDays(-2)), rowVersion = RowVersion(hearing) }, Ct);
+        moved.StatusCode.ShouldBe(HttpStatusCode.OK, await moved.Content.ReadAsStringAsync(Ct));
+        var current = (await Json(moved)).GetProperty("hearing");
+
+        // finish: held, with a next hearing that is itself in the past (both entered late)
+        var done = await Complete(s.Primary, s.Case, current, new
+        {
+            outcome = "HELD", description = "U dëgjuan palët.",
+            next = new { at = Iso(past.AddDays(5)), hearingTypeCode = "GJYQESORE" }, rowVersion = RowVersion(current),
+        });
+        done.IsSuccessStatusCode.ShouldBeTrue(await done.Content.ReadAsStringAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_past_hearing_is_entered_directly_as_held_with_the_next_one_and_never_shows_as_overdue()
+    {
+        var s = await SetupAsync();
+        await using var seedOwner = s.Seed;
+        await using var factoryOwner = s.Factory;
+        var past = DateTime.UtcNow.Date.AddDays(-7).AddHours(9);
+        var next = Future(14);
+
+        var response = await s.Primary.PostAsJsonAsync($"/api/cases/{s.Case}/hearings", new
+        {
+            at = Iso(past), hearingTypeCode = "PERGATITORE", description = "Seanca përgatitore u zhvillua; u paraqitën provat.",
+            alreadyHeld = true, next = new { at = Iso(next), hearingTypeCode = "GJYQESORE" },
+        }, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        var hearing = (await Json(response)).GetProperty("hearing");
+        hearing.GetProperty("status").GetString().ShouldBe("HELD");
+        hearing.GetProperty("isOverdue").GetBoolean().ShouldBeFalse(); // no red "Seanca kaloi"
+        (await NextHearingAt(s.CaseId)).ShouldBe(next);
+        (await Scalar($"SELECT COUNT(*) FROM case_hearings WHERE case_id = {s.CaseId} AND status = 'SCHEDULED'")).ShouldBe(1L);
+        (await Scalar($"SELECT GROUP_CONCAT(event_type ORDER BY id) FROM case_history_events WHERE case_id = {s.CaseId}"))
+            .ShouldBe("HEARING_ADDED,HEARING_COMPLETED");
+        (await Scalar($"SELECT last_hearing_id IS NOT NULL FROM cases WHERE id = {s.CaseId}")).ShouldBe(1L);
+
+        // held needs a past time and a description; a next hearing only with a held one
+        async Task<string> Refused(object body)
+        {
+            var r = await s.Primary.PostAsJsonAsync($"/api/cases/{s.Case}/hearings", body, Ct);
+            r.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            return await r.Content.ReadAsStringAsync(Ct);
+        }
+
+        (await Refused(new { at = Iso(Future(3)), hearingTypeCode = "PERGATITORE", description = "x", alreadyHeld = true })).ShouldContain("\"at\"");
+        (await Refused(new { at = Iso(past), hearingTypeCode = "PERGATITORE", alreadyHeld = true })).ShouldContain("\"description\"");
+        (await Refused(new { at = Iso(Future(3)), hearingTypeCode = "PERGATITORE", next = new { at = Iso(Future(9)), hearingTypeCode = "GJYQESORE" } }))
+            .ShouldContain("\"next\"");
+
+        // only who may complete hearings (hearing.edit): the monitoring institution may add, not enter as held
+        using var institution = s.Factory.CreateClient().AsUser("institucion@ash.local");
+        (await institution.PostAsJsonAsync($"/api/cases/{s.Case}/hearings",
+            new { at = Iso(past), hearingTypeCode = "PERGATITORE", description = "x", alreadyHeld = true }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     [Fact]
     public async Task Adding_sets_the_next_hearing_and_leaves_the_case_row_version_alone()
     {

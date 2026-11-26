@@ -267,8 +267,12 @@ const useCurrentHearing = (caseId: string, hearingId: string) =>
 
 // ---------------------------------------------------------------- "Shto seancë"
 
-/** hearing.add: a new SCHEDULED hearing; the type starts as the last hearing's (new-defaults). */
-export function AddHearingDialog({ caseId, onClose, onDone }: DialogProps) {
+/**
+ * hearing.add: a new SCHEDULED hearing; the type starts as the last hearing's (new-defaults). Feedback 26.11.2026
+ * item 2: with hearing.edit (`canComplete`) a past hearing entered late is saved directly as held ("U zhvillua" with
+ * its description, optionally the next hearing) — it never shows "Seanca kaloi".
+ */
+export function AddHearingDialog({ caseId, onClose, onDone, canComplete = false }: DialogProps & { canComplete?: boolean }) {
   const defaults = useHearingDefaults(caseId, true)
   const types = useTypeOptions()
   const ready = !defaults.isPending && !types.loading
@@ -282,6 +286,7 @@ export function AddHearingDialog({ caseId, onClose, onDone }: DialogProps) {
       initialType={defaults.data?.type?.code ?? ''}
       initialOther={defaults.data?.otherTypeText ?? ''}
       types={types}
+      canComplete={canComplete}
     />
   )
 }
@@ -294,33 +299,55 @@ function AddHearingForm({
   initialType,
   initialOther,
   types,
+  canComplete,
 }: DialogProps & {
   ready: boolean
   initialType: string
   initialOther: string
   types: ReturnType<typeof useTypeOptions>
+  canComplete: boolean
 }) {
   const add = useAddHearing(caseId)
   const outcome = useSaveOutcome(caseId, undefined, {}, [caseKeys.hearings(caseId)])
   const [schedule, setSchedule] = useState<Schedule>({ ...scheduleOf(null, initialType), otherText: initialOther })
   const [notes, setNotes] = useState('')
-  const [errors, setErrors] = useState<ScheduleErrors & { notes?: string }>({})
+  const [held, setHeld] = useState(false)
+  const [withNext, setWithNext] = useState(false)
+  const [next, setNext] = useState<Schedule>({ ...scheduleOf(null, initialType), otherText: initialOther })
+  const [errors, setErrors] = useState<ScheduleErrors & { notes?: string; next?: ScheduleErrors }>({})
   const isOther = types.isOther(schedule.typeCode)
+  const nextIsOther = types.isOther(next.typeCode)
+  const at = utcIsoOf(schedule.date, schedule.time)
+  // "now" as the dialog opened (stable across renders); the server checks the real time again
+  const [openedAt] = useState(() => Date.now())
+  const inPast = at !== null && new Date(at).getTime() < openedAt
 
   const submit = async () => {
     if (add.isPending) return
     outcome.reset()
-    const found = { ...checkSchedule(schedule, isOther), notes: descriptionError(notes, false) }
+    const scheduleErrors = checkSchedule(schedule, isOther)
+    if (held && !scheduleErrors.date && !scheduleErrors.time && !inPast) scheduleErrors.time = t.heldNotPast
+    const nextErrors = held && withNext ? checkSchedule(next, nextIsOther) : {}
+    const found = {
+      ...scheduleErrors,
+      notes: descriptionError(notes, held),
+      next: noErrors(nextErrors) ? undefined : nextErrors,
+    }
     setErrors(found)
     if (!noErrors(found)) return
     try {
       const r = await add.mutateAsync({
-        at: utcIsoOf(schedule.date, schedule.time),
+        at,
         hearingTypeCode: schedule.typeCode,
         otherTypeText: isOther ? schedule.otherText.trim() : null,
         description: notes.trim() || null,
+        alreadyHeld: held,
+        next:
+          held && withNext
+            ? { at: utcIsoOf(next.date, next.time), hearingTypeCode: next.typeCode, otherTypeText: nextIsOther ? next.otherText.trim() : null }
+            : null,
       })
-      onDone({ message: t.added, warnings: r.warnings })
+      onDone({ message: held ? t.addedHeld : t.added, warnings: r.warnings })
     } catch (error) {
       outcome.fail(error)
     }
@@ -348,7 +375,37 @@ function AddHearingForm({
             isOther={isOther}
             autoFocus
           />
-          <DescriptionField label={t.notes} value={notes} onChange={setNotes} error={errors.notes} />
+          {canComplete && (
+            <Box>
+              <FormControlLabel
+                control={<Switch checked={held} onChange={(e) => setHeld(e.target.checked)} />}
+                label={<Typography sx={{ fontWeight: 600 }}>{t.alreadyHeld}</Typography>}
+              />
+              <FormHelperText sx={{ mt: 0 }}>{held || !inPast ? t.alreadyHeldHint : t.alreadyHeldSuggest}</FormHelperText>
+            </Box>
+          )}
+          <DescriptionField
+            label={held ? t.description : t.notes}
+            value={notes}
+            onChange={setNotes}
+            required={held}
+            error={errors.notes}
+          />
+          {held && (
+            <>
+              <Box>
+                <FormControlLabel
+                  control={<Switch checked={withNext} onChange={(e) => setWithNext(e.target.checked)} />}
+                  label={<Typography sx={{ fontWeight: 600 }}>{t.scheduleNext}</Typography>}
+                />
+              </Box>
+              {withNext && (
+                <Box component="fieldset" sx={{ border: 0, m: 0, p: 0 }} aria-label={t.scheduleNext}>
+                  <ScheduleFields value={next} onChange={setNext} errors={errors.next ?? {}} options={types.options} isOther={nextIsOther} />
+                </Box>
+              )}
+            </>
+          )}
         </>
       )}
     </HearingDialog>

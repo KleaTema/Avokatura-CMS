@@ -1,7 +1,13 @@
 namespace Ash.Modules.Cases.Application.Hearings;
 
-/// <summary>POST /api/cases/{id}/hearings — at: ISO 8601 with an offset (stored UTC); type by code.</summary>
-public sealed record AddHearingRequest(string? At, string? HearingTypeCode, string? OtherTypeText, string? Description);
+/// <summary>
+/// POST /api/cases/{id}/hearings — at: ISO 8601 with an offset (stored UTC); type by code. Feedback 26.11.2026 item 2:
+/// <see cref="AlreadyHeld"/> enters a PAST hearing directly as held ("U zhvillua", the description required) and,
+/// optionally, the <see cref="Next"/> hearing — one step, so it never shows "Seanca kaloi".
+/// </summary>
+public sealed record AddHearingRequest(
+    string? At, string? HearingTypeCode, string? OtherTypeText, string? Description, bool? AlreadyHeld = null,
+    NextHearingRequest? Next = null);
 
 /// <summary>
 /// PUT /api/cases/{id}/hearings/{hearingId} — every field optional: a SCHEDULED hearing may be rescheduled and its type

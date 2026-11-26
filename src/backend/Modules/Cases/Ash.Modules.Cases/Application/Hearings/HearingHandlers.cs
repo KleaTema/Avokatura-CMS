@@ -10,6 +10,7 @@ using Ash.Modules.Reference.Contracts;
 using Ash.SharedKernel.Events;
 using Ash.SharedKernel.Identity;
 using Ash.SharedKernel.Results;
+using Ash.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ash.Modules.Cases.Application.Hearings;
@@ -67,16 +68,39 @@ internal sealed class NewHearingDefaultsHandler(CasesDbContext db, ICaseAccessSe
 /// </summary>
 internal sealed class AddHearingHandler(
     CasesDbContext db, CaseDataGate gate, HearingWriter writer, FirstDataEntry firstEntry, IHistoryWriter history,
-    IAuditLog audit, IEventPublisher events, ICurrentUser user)
+    IAuditLog audit, IEventPublisher events, ICurrentUser user, IClock clock)
 {
     public async Task<Result<HearingSaveResponse>> Handle(Guid casePublicId, AddHearingRequest req, CancellationToken ct)
     {
         var errors = new FieldErrors();
         var at = RegisterCaseValidator.ParseHearingAt(req.At, "at", errors);
         HearingWriter.CheckDescription(req.Description, "description", errors);
+        // feedback 26.11.2026 item 2: a past hearing entered late, directly as held — with its description
+        var held = req.AlreadyHeld == true;
+        if (held && at is { } heldAt && heldAt > clock.UtcNow)
+        {
+            errors.Add("at", "Një seancë e zhvilluar duhet të jetë në të kaluarën.");
+        }
+
+        if (held && string.IsNullOrWhiteSpace(req.Description))
+        {
+            errors.Add("description", "Përshkrimi i seancës është i detyrueshëm.");
+        }
+
+        if (!held && req.Next is not null)
+        {
+            errors.Add("next", "Seanca e radhës shtohet vetëm bashkë me një seancë të zhvilluar.");
+        }
+
+        DateTime? nextAt = held && req.Next is not null ? RegisterCaseValidator.ParseHearingAt(req.Next.At, "next.at", errors) : null;
         if (errors.Any)
         {
             return errors.ToError(InvalidMessage);
+        }
+
+        if (held)
+        {
+            return await HeldAsync(casePublicId, req, at!.Value, nextAt, ct);
         }
 
         var found = await gate.ForActionAsync(casePublicId, [HearingWriter.AddPermission], ct);
@@ -115,6 +139,86 @@ internal sealed class AddHearingHandler(
         await firstEntry.MarkAsync(c, ct);
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id, details: new { Action = "ADD_HEARING", HearingPublicId = hearing.PublicId });
         await events.PublishAsync(new HearingScheduled(c.PublicId, hearing.PublicId, hearing.ScheduledAt), ct);
+        return new HearingSaveResponse(await writer.ViewAsync(hearing, ct), warnings);
+    }
+
+    /// <summary>
+    /// Item 2: the past hearing as HELD with its description and, optionally, the next SCHEDULED one — one transaction.
+    /// HEARING_ADDED + HEARING_COMPLETED; HearingCompleted (+ HearingScheduled for the next). No reminder: it is past.
+    /// </summary>
+    private async Task<Result<HearingSaveResponse>> HeldAsync(
+        Guid casePublicId, AddHearingRequest req, DateTime at, DateTime? nextAt, CancellationToken ct)
+    {
+        var errors = new FieldErrors();
+        // entered as held = added AND completed: hearing.edit (whoever holds it also holds hearing.add — the matrix)
+        var found = await gate.ForActionAsync(casePublicId, [HearingWriter.EditPermission], ct);
+        if (found.IsFailure)
+        {
+            return found.Error!;
+        }
+
+        var c = found.Value;
+        var type = await writer.ResolveTypeAsync(req.HearingTypeCode, req.OtherTypeText, string.Empty, errors, ct);
+        var nextType = req.Next is null ? null : await writer.ResolveTypeAsync(req.Next.HearingTypeCode, req.Next.OtherTypeText, "next.", errors, ct);
+        if (type is null || (req.Next is not null && nextType is null))
+        {
+            return errors.ToError(InvalidMessage);
+        }
+
+        var me = (uint)user.UserId;
+        var hearing = new CaseHearing
+        {
+            PublicId = Guid.NewGuid(),
+            CaseId = c.Id,
+            HearingTypeId = type.Id,
+            OtherTypeText = HearingWriter.OtherText(type, req.OtherTypeText),
+            ScheduledAt = at,
+            Status = CaseHearing.Held,
+            Description = HearingWriter.CleanDescription(req.Description),
+            CreatedBy = me,
+            UpdatedBy = me,
+        };
+        db.CaseHearings.Add(hearing);
+        var warnings = new List<RegistrationWarning>();
+        CaseHearing? next = null;
+        if (nextType is not null)
+        {
+            await writer.AddWarningsAsync(c.Id, nextAt!.Value, null, warnings, ct);
+            next = new CaseHearing
+            {
+                PublicId = Guid.NewGuid(),
+                CaseId = c.Id,
+                HearingTypeId = nextType.Id,
+                OtherTypeText = HearingWriter.OtherText(nextType, req.Next!.OtherTypeText),
+                ScheduledAt = nextAt.Value,
+                Status = CaseHearing.Scheduled,
+                CreatedBy = me,
+            };
+            db.CaseHearings.Add(next);
+        }
+
+        var when = HearingWriter.Local(at);
+        history.Add((long)c.DossierId, (long)c.Id, HistoryEventType.HearingAdded,
+            $"Seanca u shtua si e zhvilluar: {type.Name}, {when}.",
+            @new: new { HearingType = type.Name, hearing.OtherTypeText, hearing.ScheduledAt, hearing.Description, Status = CaseHearing.Held });
+        history.Add((long)c.DossierId, (long)c.Id, HistoryEventType.HearingCompleted,
+            next is null
+                ? $"Seanca e {when} u zhvillua."
+                : $"Seanca e {when} u zhvillua; seanca e radhës: {HearingWriter.Local(next.ScheduledAt)}.",
+            old: null,
+            @new: new { Status = CaseHearing.Held, hearing.Description, NextScheduledAt = next?.ScheduledAt, NextHearingType = nextType?.Name });
+        await db.SaveChangesAsync(ct);
+        await writer.RecalculateAsync(c.Id, ct);
+
+        await firstEntry.MarkAsync(c, ct);
+        audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
+            details: new { Action = "ADD_HELD_HEARING", HearingPublicId = hearing.PublicId, NextHearingPublicId = next?.PublicId });
+        await events.PublishAsync(new HearingCompleted(c.PublicId, hearing.PublicId, CaseHearing.Held, next?.PublicId), ct);
+        if (next is not null)
+        {
+            await events.PublishAsync(new HearingScheduled(c.PublicId, next.PublicId, next.ScheduledAt), ct);
+        }
+
         return new HearingSaveResponse(await writer.ViewAsync(hearing, ct), warnings);
     }
 

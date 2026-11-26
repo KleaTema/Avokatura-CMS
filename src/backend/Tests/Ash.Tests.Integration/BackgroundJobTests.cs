@@ -267,6 +267,21 @@ public class BackgroundJobTests(MySqlFixture db) : IntegrationTest(db)
         return command.LastInsertedId;
     }
 
+    /// <summary>Feedback 26.11.2026 item 2: a hearing entered late (past, held or still SCHEDULED) gets no reminder.</summary>
+    [Fact]
+    public async Task Past_hearings_entered_late_get_no_reminder()
+    {
+        await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        var scheduledPast = await HearingAsync(s, Tirane(2026, 11, 9, 10));
+        var heldPast = await HearingAsync(s, Tirane(2026, 11, 8, 10));
+        await Execute($"UPDATE case_hearings SET status = 'HELD', description = 'U zhvillua' WHERE id = {heldPast}");
+        await using var factory = new AshApiFactory(Db);
+
+        (await Run(factory, "hearing-reminders", Tirane(2026, 11, 10, 9, 0))).ShouldBe(JobOutcome.Succeeded);
+        (await Notifications()).ShouldBeEmpty();
+        (await Strings("SELECT dedupe_key FROM sent_reminders")).ShouldNotContain(k => k.Contains($"hearing:{scheduledPast}:"));
+    }
+
     [Fact]
     public async Task Hearing_tomorrow_goes_once_to_the_team_from_08_00_and_a_reschedule_is_a_new_reminder()
     {

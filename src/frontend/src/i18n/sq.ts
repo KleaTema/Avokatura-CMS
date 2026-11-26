@@ -1214,6 +1214,12 @@ export const sq = {
       edit: 'Ndrysho',
       editFor: (date: string) => `Ndrysho seancën e ${date}`,
       addTitle: 'Shto seancë',
+      // feedback 26.11.2026 item 2: a past hearing entered late, directly as held
+      alreadyHeld: 'Seanca është zhvilluar (U zhvillua)',
+      alreadyHeldHint: 'Për një seancë të kaluar që regjistrohet me vonesë: ruhet si e zhvilluar, me përshkrimin.',
+      alreadyHeldSuggest: 'Data është në të kaluarën: nëse seanca është zhvilluar, zgjidhni këtë.',
+      heldNotPast: 'Një seancë e zhvilluar duhet të jetë në të kaluarën.',
+      addedHeld: 'Seanca u regjistrua si e zhvilluar.',
       completeTitle: 'Përfundo seancën',
       editTitle: 'Ndrysho seancën',
       editDescriptionTitle: 'Ndrysho përshkrimin e seancës',
