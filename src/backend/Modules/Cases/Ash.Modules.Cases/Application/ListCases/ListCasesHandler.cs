@@ -58,7 +58,14 @@ public sealed record CaseListItem(
     /// <summary>The next hearing's time has passed and it was not completed yet (task 030): the UI marks it.</summary>
     bool NextHearingIsOverdue,
     /// <summary>Task 054e: the dossier is archived (a closed case; the "Të mbyllura" tab shows a badge).</summary>
-    bool IsArchived);
+    bool IsArchived,
+    /// <summary>
+    /// Feedback 26.11.2026 item 7: closed with an appealed / recursed, not final decision and not continued yet — the
+    /// chip "Ankimuar — në pritje të shkallës tjetër"; the row is in the open tabs.
+    /// </summary>
+    bool AwaitingNextLevel,
+    /// <summary>The code of the next level when this level was continued (the chip "Vazhduar në …/N").</summary>
+    string? ContinuedToCode);
 
 /// <summary>
 /// The case list (task 019): one endpoint, a tab per kind of user, keyset paging. A tab the user may not use → 403;
@@ -81,7 +88,8 @@ internal sealed class ListCasesHandler(
     public const int MaxLimit = 100;
 
     private static readonly string[] Statuses =
-        [CaseListFilter.OpenStatus, CaseListFilter.AllStatuses, Case.Registered, Case.Active, Case.Closed, CaseListFilter.ArchivedStatus];
+        [CaseListFilter.OpenStatus, CaseListFilter.AllStatuses, Case.Registered, Case.Active, Case.Closed, CaseListFilter.ArchivedStatus,
+         CaseListFilter.AwaitingNextStatus];
 
     public async Task<Result<KeysetPage<CaseListItem>>> Handle(ListCasesQuery query, CancellationToken ct)
     {
@@ -134,13 +142,28 @@ internal sealed class ListCasesHandler(
         var dossierIds = rows.Select(c => c.DossierId).Distinct().ToList();
         var archived = (await db.Dossiers.AsNoTracking().Where(d => dossierIds.Contains(d.Id) && d.ArchivedAt != null)
             .Select(d => d.Id).ToListAsync(ct)).ToHashSet();
+        // item 7: the levels awaiting the next one, and the next level's code of the continued ones
+        var closedIds = rows.Where(c => c.LifecycleStatus == Case.Closed).Select(c => c.Id).ToList();
+        var awaiting = closedIds.Count == 0
+            ? []
+            : (await builder.AwaitingNextIds().Where(id => closedIds.Contains(id)).ToListAsync(ct)).ToHashSet();
+        var closedDossiers = rows.Where(c => c.LifecycleStatus == Case.Closed).Select(c => c.DossierId).Distinct().ToList();
+        var levels = closedDossiers.Count == 0
+            ? []
+            : await db.Cases.AsNoTracking().Where(x => closedDossiers.Contains(x.DossierId))
+                .Select(x => new { x.DossierId, x.LevelSeq, x.CaseCode }).ToListAsync(ct);
+        string? ContinuedTo(Case c) => c.LifecycleStatus != Case.Closed
+            ? null
+            : levels.Where(x => x.DossierId == c.DossierId && x.LevelSeq > c.LevelSeq).OrderBy(x => x.LevelSeq)
+                .Select(x => x.CaseCode).FirstOrDefault();
         var items = new List<CaseListItem>(rows.Count);
         foreach (var c in rows)
         {
             var court = await reference.GetCourt(c.CourtId, ct); // cached lookup
             items.Add(new CaseListItem(c.PublicId, c.CaseCode, c.ActNumber, court?.Name ?? string.Empty,
                 lawyers.GetValueOrDefault(c.Id), c.Priority, c.LifecycleStatus, c.NextHearingAt, c.IsSuspended,
-                c.RegisteredAt, c.ClosedAt, c.NextHearingAt < clock.UtcNow, archived.Contains(c.DossierId)));
+                c.RegisteredAt, c.ClosedAt, c.NextHearingAt < clock.UtcNow, archived.Contains(c.DossierId),
+                awaiting.Contains(c.Id), ContinuedTo(c)));
         }
 
         var next = hasMore ? CaseListQueryBuilder.CursorAfter(rows[^1], filter.Sort).Encode(filter) : null;
@@ -155,7 +178,7 @@ internal sealed class ListCasesHandler(
             status = q.Status.Trim().ToUpperInvariant();
             if (!Statuses.Contains(status))
             {
-                errors.Add("status", "Statusi duhet të jetë OPEN, ALL, REGISTERED, ACTIVE, CLOSED ose ARCHIVED.");
+                errors.Add("status", "Statusi duhet të jetë OPEN, ALL, REGISTERED, ACTIVE, AWAITING_NEXT, CLOSED ose ARCHIVED.");
             }
         }
 

@@ -83,6 +83,12 @@ public sealed record CaseListFilter(
     /// <summary>Task 054e: closed and the dossier archived (the "Të mbyllura" tab's "Arkivuar").</summary>
     public const string ArchivedStatus = "ARCHIVED";
 
+    /// <summary>
+    /// Feedback 26.11.2026 item 7: the level is CLOSED with an appealed / recursed, not final decision, the dossier is not
+    /// archived and no later level exists yet — "Ankimuar — në pritje të shkallës tjetër", listed in the OPEN tabs.
+    /// </summary>
+    public const string AwaitingNextStatus = "AWAITING_NEXT";
+
     // task 054e: "Të mbyllura" by closing date, newest first
     public CaseListSort Sort => Status is Case.Closed or ArchivedStatus || Tab == CaseListTab.Closed
         ? CaseListSort.ClosedDesc
@@ -155,8 +161,25 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
         CaseListTab.Unassigned => [Case.Registered],
         // task 054e: "Të mbyllura" — closed, and closed with the dossier archived ("Arkivuar")
         CaseListTab.Closed => [Case.Closed, CaseListFilter.ArchivedStatus],
-        _ => [Case.Registered, Case.Active],
+        // feedback 26.11.2026 item 7: an appealed level waiting for the next one stays in the open tabs
+        _ => [Case.Registered, Case.Active, CaseListFilter.AwaitingNextStatus],
     };
+
+    /// <summary>
+    /// The ids of the levels "Ankimuar — në pritje të shkallës tjetër" (<see cref="CaseListFilter.AwaitingNextStatus"/>):
+    /// CLOSED, the decision appealed or recursed and not final, the dossier not archived, no later level. The level stays
+    /// CLOSED in the data; only the list placement uses this.
+    /// </summary>
+    public IQueryable<ulong> AwaitingNextIds()
+    {
+        var archived = db.Dossiers.AsNoTracking().Where(d => d.ArchivedAt != null).Select(d => d.Id);
+        return db.Cases.AsNoTracking()
+            .Where(c => c.LifecycleStatus == Case.Closed
+                        && !archived.Contains(c.DossierId)
+                        && db.CaseDecisions.Any(d => d.CaseId == c.Id && (d.IsAppealed || d.IsRecursed) && !d.IsFinal)
+                        && !db.Cases.Any(n => n.DossierId == c.DossierId && n.LevelSeq > c.LevelSeq))
+            .Select(c => c.Id);
+    }
 
     /// <summary>Tab + filters + scope, without order or paging (also used for the tab counts).</summary>
     public IQueryable<Case> Filtered(CaseListFilter f)
@@ -164,16 +187,21 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
         var cases = TabPredicate(db.Cases.AsNoTracking(), f.Tab);
 
         var ofTab = StatusesOf(f.Tab).ToArray();
+        var withAwaiting = ofTab.Contains(CaseListFilter.AwaitingNextStatus);
         var archived = db.Dossiers.AsNoTracking().Where(d => d.ArchivedAt != null).Select(d => d.Id);
+        var awaiting = AwaitingNextIds();
         cases = f.Status switch
         {
-            CaseListFilter.OpenStatus => cases.Where(c => OpenStatuses.Contains(c.LifecycleStatus)),
-            // the closed tab is CLOSED only (TabPredicate); its two choices split it by the dossier's archive
-            null when f.Tab == CaseListTab.Closed => cases,
+            CaseListFilter.OpenStatus => cases.Where(c => OpenStatuses.Contains(c.LifecycleStatus) || awaiting.Contains(c.Id)),
+            // the closed tab is CLOSED only (TabPredicate) without the levels awaiting the next one; its two choices
+            // split it by the dossier's archive
+            null when f.Tab == CaseListTab.Closed => cases.Where(c => !awaiting.Contains(c.Id)),
+            null when withAwaiting => cases.Where(c => ofTab.Contains(c.LifecycleStatus) || awaiting.Contains(c.Id)),
             null => cases.Where(c => ofTab.Contains(c.LifecycleStatus)),
             CaseListFilter.AllStatuses => cases,
+            CaseListFilter.AwaitingNextStatus => cases.Where(c => awaiting.Contains(c.Id)),
             CaseListFilter.ArchivedStatus => cases.Where(c => c.LifecycleStatus == Case.Closed && archived.Contains(c.DossierId)),
-            Case.Closed when f.Tab == CaseListTab.Closed => cases.Where(c => !archived.Contains(c.DossierId)),
+            Case.Closed when f.Tab == CaseListTab.Closed => cases.Where(c => !archived.Contains(c.DossierId) && !awaiting.Contains(c.Id)),
             var status => cases.Where(c => c.LifecycleStatus == status)
         };
 

@@ -33,6 +33,7 @@ internal sealed class CaseListFilterSource(
         [Case.Active] = "Aktive",
         [Case.Closed] = "Mbyllur",
         [CaseListFilter.ArchivedStatus] = "Arkivuar",
+        [CaseListFilter.AwaitingNextStatus] = "Ankimuar — në pritje të shkallës tjetër",
     };
 
     /// <summary>

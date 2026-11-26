@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CirclePause, UserPlus } from 'lucide-react'
 import { AssignLawyerDialog } from '../../components/AssignLawyerDialog'
 import { RegistrationSummaryDialog } from '../../components/RegistrationSummaryDialog'
@@ -175,6 +175,10 @@ export function CaseListPage() {
   // task 054e: the Protokoll's closed ones too (its "Të mbyllura" = the closed cases it registered)
   const registrationOnly = (item: CaseListItem) =>
     (tab === 'registered' && item.status !== 'REGISTERED') || (tab === 'closed' && permissions.includes('case.create'))
+  // feedback 26.11.2026 item 7: an appealed level awaiting the next one is continued from its row / its summary
+  const navigate = useNavigate()
+  const canContinue = permissions.includes('case.link_previous')
+  const continueCase = (publicId: string) => navigate(`/cases/continue?case=${encodeURIComponent(publicId)}`)
   const columns = COLUMNS.filter((c) => classification || !c.classification).map((c) =>
     canAssign && c.key === 'lawyer' ? ASSIGN_COLUMN : c,
   )
@@ -312,6 +316,7 @@ export function CaseListPage() {
                     columns={columns}
                     onAssign={canAssign ? () => setAssigning(item.publicId) : undefined}
                     onSummary={registrationOnly(item) ? () => setSummaryFor(item.publicId) : undefined}
+                    onContinue={canContinue && item.awaitingNextLevel ? () => continueCase(item.publicId) : undefined}
                   />
                 ))}
               </TableBody>
@@ -329,7 +334,17 @@ export function CaseListPage() {
         </Box>
       )}
 
-      {summaryFor && <RegistrationSummaryDialog casePublicId={summaryFor} onClose={() => setSummaryFor(null)} />}
+      {summaryFor && (
+        <RegistrationSummaryDialog
+          casePublicId={summaryFor}
+          onClose={() => setSummaryFor(null)}
+          onContinue={
+            canContinue && items.some((i) => i.publicId === summaryFor && i.awaitingNextLevel)
+              ? () => continueCase(summaryFor)
+              : undefined
+          }
+        />
+      )}
       {assigning && (
         <AssignLawyerDialog
           casePublicId={assigning}
@@ -357,11 +372,14 @@ function CaseRow({
   columns,
   onAssign,
   onSummary,
+  onContinue,
 }: {
   item: CaseListItem
   columns: Column[]
   onAssign?: () => void
   onSummary?: () => void
+  /** item 7: "Vazhdo në shkallën e radhës" (the Protokoll, a level awaiting the next one) */
+  onContinue?: () => void
 }) {
   const today = todayInTirane()
   const hearingDay = tiraneDateOf(item.nextHearingAt)
@@ -445,8 +463,30 @@ function CaseRow({
     ),
     priority: <StatusChip kind="priority" value={item.priority} />,
     // task 054e: an archived dossier's closed case carries the archive badge
-    status: item.isArchived ? (
+    // item 7: an appealed level waiting for the next one (open tabs), or the level it was continued to
+    status: item.awaitingNextLevel ? (
+      <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+        <Chip size="small" color="warning" variant="outlined" label={t.awaitingBadge} />
+        {onContinue && (
+          <Button
+            size="small"
+            variant="outlined"
+            aria-label={t.continueNextFor(item.caseCode)}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onContinue()
+            }}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            {t.continueNext}
+          </Button>
+        )}
+      </Stack>
+    ) : item.isArchived ? (
       <Chip size="small" variant="outlined" label={t.archivedBadge} />
+    ) : item.continuedToCode ? (
+      <Chip size="small" variant="outlined" label={t.continuedBadge(item.continuedToCode)} />
     ) : (
       <StatusChip kind="status" value={item.status} />
     ),

@@ -11,7 +11,16 @@ const t = sq.cases.registrationSummary
  * Task 054d: the registration data of a case the Protokoll registered and can no longer open (assigned by the Kryetar,
  * or closed) — read-only, registration level only (GET /api/cases/{id}/registration-summary).
  */
-export function RegistrationSummaryDialog({ casePublicId, onClose }: { casePublicId: string; onClose: () => void }) {
+export function RegistrationSummaryDialog({
+  casePublicId,
+  onClose,
+  onContinue,
+}: {
+  casePublicId: string
+  onClose: () => void
+  /** item 7: the level awaits the next one and the user may continue it ("Vazhdo në shkallën e radhës") */
+  onContinue?: () => void
+}) {
   const summary = useRegistrationSummary(casePublicId)
   const fullScreen = useFullScreenDialog()
   const data = summary.data
@@ -61,6 +70,11 @@ export function RegistrationSummaryDialog({ casePublicId, onClose }: { casePubli
         ) : null}
       </DialogContent>
       <DialogActions>
+        {onContinue && (
+          <Button variant="contained" onClick={onContinue}>
+            {sq.cases.list.continueNext}
+          </Button>
+        )}
         <Button onClick={onClose} autoFocus>
           {sq.common.close}
         </Button>

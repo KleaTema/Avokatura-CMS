@@ -1130,3 +1130,13 @@ Supersedes the "Gjenero" steps of 045 / 053h. The client's files: `docs/client/T
 4. **The same everywhere:** the header search (from 2 characters; every server list ignores a 1-character text and stays whole, lists filtered in the browser filter from 1), Dokumentet (case tab), Njoftimet, Vazhdo çështjen (every text field), Përdoruesit, Institucionet, Gjyqtarët, the other admin lists (filtered in the browser), the report builder's text filters, the judge and institution pickers — all with the same box (search icon, X) and the same behaviour.
 5. **New searches:** *Chat* (box above the conversations: by case code, party, object), case → *Historia* (box above the history), *Agjenda* (box beside the filters: code, court, lawyer). Each keeps its text in the URL.
 6. **Scope:** as a lawyer, "c" in Çështjet / the header search shows only the lawyer's own cases.
+
+## Feedback 26.11.2026 — 7: an appealed case waits in the open tabs
+**Setup:** restart the API, `npm run gen:api`. No script.
+
+1. As the Protokoll register a case; as the Kryetar assign avokat1; as avokat1 record the decision with *Ankimuar* (not *Formë e prerë*).
+2. **Open tabs:** the case is in *Të regjistruarat nga unë* (Protokoll), *Çështjet e mia* (avokat1, the secondary, the assistant), *Të zyrës* (Kryetar), *Të gjitha* (Monitor) with the chip *Ankimuar — në pritje të shkallës tjetër*; it is **not** in *Të mbyllura*. The status filter of these tabs offers *Ankimuar — në pritje të shkallës tjetër* (and only real values).
+3. **The Protokoll continues from the row:** the row has *Vazhdo në shkallën e radhës* → the next-level form of this case; clicking the row opens the registration data, whose dialog has the same button.
+4. **Continued:** after the next level is registered the first level is in *Të mbyllura* with the chip *Vazhduar në …/2*; the new level is in the open tabs.
+5. **Formë e prerë / archived:** a level closed with *Formë e prerë*, or an archived dossier, goes straight to *Të mbyllura* (no waiting chip).
+6. **Data unchanged:** in the case page the level is still *Mbyllur* and allows only what a closed level allows.

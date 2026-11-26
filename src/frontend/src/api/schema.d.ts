@@ -2959,6 +2959,8 @@ export interface components {
             closedAt: null | string;
             nextHearingIsOverdue: boolean;
             isArchived: boolean;
+            awaitingNextLevel: boolean;
+            continuedToCode: null | string;
         };
         CaseSubcategoryResponse: {
             code: string;
