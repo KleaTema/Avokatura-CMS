@@ -56,8 +56,11 @@ jobs:
           # ngram_token_size is read-only at runtime; the MySQL default (2) is what the search uses
       - name: Object storage (MinIO, the dev buckets of docker-compose.yml)
         run: |
-          docker run -d --name e2e-minio -p 9000:9000 -e MINIO_ROOT_USER=e2e_minio -e MINIO_ROOT_PASSWORD=e2e_minio_pw \
+          # as root, like docker-compose.yml: the Chainguard image runs as UID 65532, which cannot write /data, and MinIO
+          # exits at once ("Unable to initialize backend: file access denied")
+          docker run -d --name e2e-minio --user 0:0 -p 9000:9000 -e MINIO_ROOT_USER=e2e_minio -e MINIO_ROOT_PASSWORD=e2e_minio_pw \
             cgr.dev/chainguard/minio:latest server /data
+          sleep 3; docker ps -a --filter name=e2e-minio; docker logs e2e-minio
           export AWS_ACCESS_KEY_ID=e2e_minio AWS_SECRET_ACCESS_KEY=e2e_minio_pw AWS_DEFAULT_REGION=us-east-1
           timeout 60 bash -c 'until aws --endpoint-url http://localhost:9000 s3api list-buckets > /dev/null 2>&1; do sleep 2; done'
           aws --endpoint-url http://localhost:9000 s3api create-bucket --bucket ash-uploads-quarantine
