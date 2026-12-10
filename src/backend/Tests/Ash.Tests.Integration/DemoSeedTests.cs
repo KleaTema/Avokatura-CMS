@@ -62,6 +62,24 @@ public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTes
         (await Count("FROM ash_core.cases")).ShouldBe(15L);
         (await Count("FROM ash_core.cases c JOIN ash_core.offices o ON o.id = c.office_id WHERE o.code = 'TR'")).ShouldBe(11L);
         (await Count("FROM ash_core.cases c JOIN ash_core.offices o ON o.id = c.office_id WHERE o.code = 'DR'")).ShouldBe(4L);
+        // change request 10.12.2026: the two Protokoll Vendor users, each in its LOCAL office; protokoll@ stays central
+        foreach (var (email, office) in new[] { ("protokoll.vl@ash.local", "VL"), ("protokoll.dr@ash.local", "DR") })
+        {
+            (await Count($"""
+                FROM ash_core.users u JOIN ash_core.offices o ON o.id = u.office_id
+                  JOIN ash_core.user_roles ur ON ur.user_id = u.id JOIN ash_core.roles r ON r.id = ur.role_id
+                 WHERE u.email = '{email}' AND o.code = '{office}' AND o.office_type = 'LOCAL' AND r.code = 'LOCAL_PROTOCOL'
+                """)).ShouldBe(1L, email);
+        }
+
+        (await Count("""
+            FROM ash_core.office_courts oc JOIN ash_core.offices o ON o.id = oc.office_id JOIN ash_core.courts c ON c.id = oc.court_id
+             WHERE o.code = 'VL' AND c.name = 'Gjykata e Shkallës së Parë Vlorë' AND oc.is_active = 1 AND o.head_user_id IS NOT NULL
+            """)).ShouldBe(1L);
+        (await Count("""
+            FROM ash_core.users u JOIN ash_core.user_roles ur ON ur.user_id = u.id JOIN ash_core.roles r ON r.id = ur.role_id
+             WHERE u.email = 'protokoll@ash.local' AND r.code IN ('PROTOCOL', 'LOCAL_PROTOCOL')
+            """)).ShouldBe(1L);
         (await Count("FROM ash_core.cases WHERE lifecycle_status = 'CLOSED'")).ShouldBe(3L);
         (await Count("FROM ash_core.cases WHERE lifecycle_status = 'REGISTERED'")).ShouldBe(2L);
         (await Count("FROM ash_core.dossiers WHERE archived_at IS NOT NULL")).ShouldBe(1L);

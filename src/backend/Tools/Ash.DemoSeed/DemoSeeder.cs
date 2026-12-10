@@ -12,7 +12,7 @@ public sealed record DemoSeedResult(IReadOnlyList<SeededCase> Cases, DateTime St
 
 /// <summary>
 /// The presentation's data, through the API only (the same handlers the UI calls, inside their own units of work):
-/// the Durrës office and users, three institutions, 14 first registrations (10 TR, 4 DR) spread over Aug–Nov 2026 on
+/// the Durrës office and users (a Protokoll Vendor among them), Zyra Vendore Vlorë with its court, Kryetar and Protokoll Vendor, three institutions, 14 first registrations (10 TR, 4 DR) spread over Aug–Nov 2026 on
 /// the controlled clock, their assignments, claims, parties, hearings, documents, decisions, an archive, a delegation, a
 /// continuation to X/2, a jurist and assistants; then — at the real "now" — this week's and next week's hearings, two
 /// short chats, and every bell set to 0. Nothing is written to the database directly.
@@ -32,6 +32,10 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     private const string KryetarDr = "kryetar.dr@ash.local";
     private const string AvokatDr = "avokat.dr@ash.local";
     private const string SekondarDr = "sekondar.dr@ash.local";
+    // change request 10.12.2026: "Protokoll Vendor" of Vlorë and of Durrës (protokoll@ stays Protokoll Qendror)
+    private const string ProtokollVl = "protokoll.vl@ash.local";
+    private const string ProtokollDr = "protokoll.dr@ash.local";
+    private const string KryetarVl = "kryetar.vl@ash.local";
 
     private const string Mfe = "Ministria e Financave dhe Ekonomisë";
     private const string Mb = "Ministria e Brendshme";
@@ -41,6 +45,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     private const string FirstTirana = "Gjykata e Shkallës së Parë Tiranë";
     private const string AppealTirana = "Gjykata e Apelit Tiranë";
     private const string FirstDurres = "Gjykata e Shkallës së Parë Durrës";
+    private const string FirstVlore = "Gjykata e Shkallës së Parë Vlorë";
 
     private readonly Dictionary<string, int> _courts = new();
     private readonly Dictionary<int, List<long>> _judges = new();
@@ -137,6 +142,25 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
         await EnsureUserAsync(AvokatDr, "Erjon", "Kapllani", dr, ["STATE_LAWYER"]);
         await EnsureUserAsync(SekondarDr, "Sidita", "Bregu", dr, ["SECONDARY_LAWYER"]);
         await api.Put(Admin, $"/api/identity/admin/offices/{dr}/head", new { userPublicId = await UserId(KryetarDr) });
+        await EnsureUserAsync(ProtokollDr, "Blerina", "Hysa", dr, ["LOCAL_PROTOCOL"]);
+
+        // change request 10.12.2026: Zyra Vendore Vlorë (created when missing) with its first-instance court (created
+        // when missing), its Kryetar (so a registration has someone to go to) and its Protokoll Vendor
+        var vl = offices.FirstOrDefault(o => o.GetProperty("code").GetString() == "VL") is { ValueKind: JsonValueKind.Object } vlore
+            ? vlore.GetProperty("publicId").GetGuid()
+            : (await api.Post(Admin, "/api/identity/admin/offices",
+                new { code = "VL", name = "Zyra Vendore Vlorë", officeType = "LOCAL", parentOfficeId = (Guid?)null }))
+                .GetProperty("publicId").GetGuid();
+        if (!_courts.ContainsKey(FirstVlore))
+        {
+            _courts[FirstVlore] = (await api.Post(Admin, "/api/reference/admin/courts",
+                new { name = FirstVlore, courtLevel = "FIRST_INSTANCE", city = "Vlorë", isForeign = false })).GetProperty("id").GetInt32();
+        }
+
+        await MapCourtsAsync(vl, mapped, [_courts[FirstVlore]]);
+        await EnsureUserAsync(KryetarVl, "Gentian", "Muka", vl, ["OFFICE_HEAD"]);
+        await api.Put(Admin, $"/api/identity/admin/offices/{vl}/head", new { userPublicId = await UserId(KryetarVl) });
+        await EnsureUserAsync(ProtokollVl, "Elona", "Shehu", vl, ["LOCAL_PROTOCOL"]);
         var kryetar = await AdminUserAsync(Kryetar);
         if (!kryetar.GetProperty("roles").EnumerateArray().Any(r => r.GetString() == "STATE_LAWYER"))
         {
@@ -591,7 +615,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     private async Task MarkAllReadAsync()
     {
         foreach (var user in new[] { Admin, Protokoll, Kryetar, Avokat1, Avokat2, Sekondar, Ndihmes, Institucion, JuristUser, Delegim,
-                     KryetarDr, AvokatDr, SekondarDr, "monitor@ash.local" })
+                     KryetarDr, AvokatDr, SekondarDr, ProtokollDr, ProtokollVl, KryetarVl, "monitor@ash.local" })
         {
             await api.Post(user, "/api/notifications/read-all");
         }

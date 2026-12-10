@@ -16,7 +16,7 @@ Columns, the case each one is checked on:
 - **primary / secondary / assistant:** an ACTIVE case of office TR where the user holds that case role (avokat1, avokat2, ndihmes).
 - **head:** the same case, for the Kryetar of its office (not a lawyer on it).
 - **monitor, admin:** the same case.
-- **protokoll:** a REGISTERED case the Protokoll registered (the corrections stop once a lawyer is assigned).
+- **protokoll:** a REGISTERED case the Protokoll (Qendror) registered (the corrections stop once a lawyer is assigned).
 - **inst-mon / jurist-mon / deleg-mon:** the ACTIVE case, which the ministry MONITORS (the jurist is assigned to it).
 - **inst-del / jurist-del / deleg-del:** an ACTIVE case DELEGATED to the ministry (a jurist assignment there gives nothing).
 
@@ -60,12 +60,13 @@ Columns, the case each one is checked on:
 - **An archived dossier** is view only.
 - **An earlier level, seen through a later one (D2)**: view only.
 - **A DELEGIM / RELATIM category** removes `case.set_category` for everyone: it changes through the delegation.
-- **The Protokoll's corrections** apply only while REGISTERED, on its own registrations (task 053j) or its office's.
+- **The Protokoll's corrections** (Qendror and Vendor) apply only while REGISTERED, on its own registrations (task 053j) or its office's.
 - **Undo / return (feedback 26.11.2026, item 1)**, never on a CLOSED level or an archived dossier, always with a reason (1–500):
   - `case.return_to_registry`: the Kryetar of the case's OWN office, while REGISTERED without a primary and not returned yet
     (the matrix's head column is an ACTIVE case, so it shows –). While returned nobody holds `case.assign_lawyer` and the
     case is not in "Pa avokat".
-  - `case.change_office`: the Protokoll who registered it, only while it is returned.
+  - `case.change_office`: every Protokoll Qendror (`case.reroute_office`), whoever registered the case, only while it is
+    returned (change request 10.12.2026; first one wins, rowVersion). Never a Protokoll Vendor.
   - `assignment.revoke`: the Kryetar of the office (or supervising it) while the case has a primary or a secondary; revoking
     the primary makes the case REGISTERED ("Pa avokat"), the secondary and the assistants stay.
   - Removing an assistant (`assistant.manage`) and cancelling a delegation (`case.delegate`) now need the reason too.
@@ -89,5 +90,22 @@ connection, and the API refuses its case chat (no `chat.case`, not a participant
 | Ndihmës ligjor | The cases where his LINKED lawyers (assistant_lawyers, task 053e) are the primary at the measure's time. The lawyer filter is limited to them. |
 | Kryetari | His office, the cases under his supervision (053d), and the cases where he holds a lawyer role. |
 | Monitoruesi, Administratori | All. |
-| Protokolli | None. |
+| Protokolli (Qendror, Vendor) | None. |
 | Institucioni, Juristi, Institucioni me delegim | EVERY case of the institution (a party or linked; a ministry also covers its direct agencies), whatever the lawyer (decision P6). |
+
+## Protokoll Qendror and Protokoll Vendor (change request 10.12.2026, script 039)
+Two roles, a user holds at most one of them (refused on create, grant, update and the users import).
+
+| | Protokoll Qendror (`PROTOCOL`) | Protokoll Vendor (`LOCAL_PROTOCOL`) |
+|---|---|---|
+| Office of the user | any | exactly one **Zyrë Vendore** (type LOCAL): "Protokolli Vendor caktohet vetëm në një Zyrë Vendore." |
+| Sees (registration data, "Vazhdo çështje ekzistuese", search) | every case, registration level | the same |
+| Own lists, dashboard, chat | its own registrations | the same |
+| Full case page after assignment | no | no |
+| Registers / continues for | any office: the court's office, editable (audited) | **only its own office**, from the user — the request's office is ignored; a court of another office registers with the warning "Kjo gjykatë mbulohet nga {zyra}. Çështja do të regjistrohet për {zyra e përdoruesit}." |
+| Re-routes a case the Kryetar returned (`case.change_office`) | yes, any returned case (`case.reroute_office`) | never |
+| Told when its registration is returned | yes (to re-route it) | yes, for information; every Protokoll Qendror is told for the action |
+
+`case.register_own_office_only` (LOCAL_PROTOCOL) is a restriction: it wins over every other role the user holds
+(LOCAL_PROTOCOL + STATE_LAWYER still registers only for the own office). It lives in `CaseRegistrationSupport` and
+`CaseAccessService`; the form only shows the office read-only.

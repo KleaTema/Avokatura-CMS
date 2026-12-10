@@ -1186,5 +1186,33 @@ The date rules (unchanged unless said): a hearing at any past or future time (a 
 ## Feedback 26.11.2026 — 6: "Roli juaj" in the case header
 **Setup:** restart the API, `npm run gen:api`.
 
-1. Under the case code, next to the priority: *Roli juaj: …* — avokat1 *Avokat primar*, avokat2 *Avokat sekondar*, ndihmes *Ndihmës ligjor*, jurist *Jurist i caktuar*, delegim@ on a delegated case *Institucion me delegim*, the Protokoll on its registration *Regjistruesi (Protokoll)*, kryetar@ *Kryetar i zyrës*, a supervising Kryetar *Kryetar mbikëqyrës*, monitor@ *Monitorues*, institucion@ *Institucion monitorues*, admin@ *Administrator*, an earlier level opened from a later one *Shkallë e mëparshme — vetëm lexim*.
+1. Under the case code, next to the priority: *Roli juaj: …* — avokat1 *Avokat primar*, avokat2 *Avokat sekondar*, ndihmes *Ndihmës ligjor*, jurist *Jurist i caktuar*, delegim@ on a delegated case *Institucion me delegim*, the Protokoll on its registration *Regjistruesi (Protokoll Qendror)* (a Protokoll Vendor: *Regjistruesi (Protokoll Vendor – {zyra})*), kryetar@ *Kryetar i zyrës*, a supervising Kryetar *Kryetar mbikëqyrës*, monitor@ *Monitorues*, institucion@ *Institucion monitorues*, admin@ *Administrator*, an earlier level opened from a later one *Shkallë e mëparshme — vetëm lexim*.
 2. **Several:** the Kryetar who is also the primary sees *Avokat primar · Kryetar i zyrës* (the case role first).
+
+## Change request 10.12.2026 — Protokoll Qendror and Protokoll Vendor
+**Setup:** run the migrator (script 039), restart the API, `npm run gen:api`; for the demo users run the demo seed
+(protokoll.vl@ — Zyra Vendore Vlorë, with kryetar.vl@ and "Gjykata e Shkallës së Parë Vlorë"; protokoll.dr@ — Zyra
+Vendore Durrës). protokoll@ stays Protokoll Qendror.
+
+1. **Admin:** *Shto përdorues*, *Roli* = *Protokoll Vendor* → *Zyra* lists only the Zyra Vendore; save. *Rolet* of that
+   user: *Protokoll Qendror* is not offered. Via the API or the Excel import: a Protokoll Vendor in Zyra Qendrore, or
+   without an office → "Protokolli Vendor caktohet vetëm në një Zyrë Vendore." (in the import on its row, column
+   *zyra_kodi*); both roles in *rolet* → error on the row. Moving a Protokoll Vendor to another Zyrë Vendore works and is
+   in the audit (ADMIN_CHANGE); its cases keep their office.
+2. **Sees everything at registration level:** as protokoll.vl@ *Vazhdo çështje ekzistuese* lists the dossiers of
+   Tiranë and Durrës too; global search finds them; opening an assigned case shows the registration summary, never the
+   case page. *Të regjistruarat nga unë*, *Të mbyllura*, the dashboard and the chat: only its own registrations.
+3. **Registers only for Vlorë:** *Regjistro çështje të re* → *Zyra që e ndjek* is *Zyra Vendore Vlorë*, read-only, with
+   "Si Protokoll Vendor, regjistroni çështje vetëm për zyrën tuaj."; *Gjykata* lists only the Vlorë court; tick *Shfaq të
+   gjitha gjykatat*, choose *Gjykata e Shkallës së Parë Tiranë* → yellow "Kjo gjykatë mbulohet nga Zyra Qendrore Tiranë.
+   Çështja do të regjistrohet për Zyra Vendore Vlorë." → save: the case is in Vlorë; kryetar.vl@ is notified, kryetar@
+   is not. The duplicate check still looks at the whole system.
+4. **Continue:** *Vazhdo në shkallën e radhës* on a Tiranë dossier → the new level is in Vlorë (the same warning for a
+   Tiranë court). *Njofto avokatin dhe Kryetarin* works as before.
+5. **Returned:** as kryetar.vl@ *Ktheje te Protokolli* on that case → protokoll.vl@ gets "Kryetari e ktheu çështjen …:
+   {arsye}. Ridrejtimin e bën Protokolli Qendror." and has no *Ndrysho zyrën*; protokoll@ gets the usual notification,
+   finds the case in *Të regjistruarat nga unë* and re-routes it with *Ndrysho zyrën* → the new office's Kryetar is told.
+6. **Roli juaj:** protokoll.vl@ on its REGISTERED case → *Regjistruesi (Protokoll Vendor – Zyra Vendore Vlorë)*;
+   protokoll@ → *Regjistruesi (Protokoll Qendror)*.
+7. **Protokoll Qendror unchanged:** protokoll@ registers for any office, the office comes from the court and stays
+   editable (audited).
