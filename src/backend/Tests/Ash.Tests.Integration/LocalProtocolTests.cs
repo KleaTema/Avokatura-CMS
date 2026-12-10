@@ -225,6 +225,8 @@ public class LocalProtocolTests(MySqlFixture db) : IntegrationTest(db)
         var permissions = page.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ToList();
         permissions.ShouldContain("case.edit_registration");
         permissions.ShouldNotContain("case.change_office");
+        // "Roli juaj": the registrar as Protokoll Vendor (the UI adds the user's office)
+        page.GetProperty("myRoles").EnumerateArray().Select(r => r.GetString()).ShouldBe(["REGISTRAR_LOCAL"]);
 
         // assigned → no case page any more; the registration summary stays
         await Scalar($"""

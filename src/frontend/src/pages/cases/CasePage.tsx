@@ -169,7 +169,13 @@ export function CasePage() {
             {c.myRoles.length > 0 && (
               <Chip
                 variant="outlined"
-                label={`${sq.cases.myRoles.label}: ${c.myRoles.map((r) => sq.cases.myRoles.names[r] ?? r).join(' · ')}`}
+                label={`${sq.cases.myRoles.label}: ${c.myRoles
+                  .map((r) =>
+                    r === 'REGISTRAR_LOCAL' && me.data?.office
+                      ? sq.cases.myRoles.registrarLocal(me.data.office.name)
+                      : (sq.cases.myRoles.names[r] ?? r),
+                  )
+                  .join(' · ')}`}
               />
             )}
           </Stack>

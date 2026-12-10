@@ -1069,13 +1069,16 @@ export const sq = {
     /** feedback 26.11.2026 item 6: "Roli juaj" in the case header (codes from the API: CaseRoleCodes) */
     myRoles: {
       label: 'Roli juaj',
+      /** change request 10.12.2026: the Protokoll Vendor's own office (the user's, from /me) */
+      registrarLocal: (office: string) => `Regjistruesi (Protokoll Vendor – ${office})`,
       names: {
         PRIMARY_LAWYER: 'Avokat primar',
         SECONDARY_LAWYER: 'Avokat sekondar',
         LEGAL_ASSISTANT: 'Ndihmës ligjor',
         INSTITUTION_JURIST: 'Jurist i caktuar',
         INSTITUTION_DELEGATED: 'Institucion me delegim',
-        REGISTRAR: 'Regjistruesi (Protokoll)',
+        REGISTRAR: 'Regjistruesi (Protokoll Qendror)',
+        REGISTRAR_LOCAL: 'Regjistruesi (Protokoll Vendor)',
         OFFICE_HEAD: 'Kryetar i zyrës',
         SUPERVISING_HEAD: 'Kryetar mbikëqyrës',
         MONITOR: 'Monitorues',

@@ -12,7 +12,11 @@ public static class CaseRoleCodes
     public const string LegalAssistant = "LEGAL_ASSISTANT";
     public const string InstitutionJurist = "INSTITUTION_JURIST";
     public const string InstitutionDelegated = "INSTITUTION_DELEGATED";
+    /// <summary>The registrar, a Protokoll Qendror ("Regjistruesi (Protokoll Qendror)").</summary>
     public const string Registrar = "REGISTRAR";
+
+    /// <summary>Change request 10.12.2026: the registrar, a Protokoll Vendor ("Regjistruesi (Protokoll Vendor – {zyra})").</summary>
+    public const string RegistrarLocal = "REGISTRAR_LOCAL";
 
     // the access basis
     public const string OfficeHead = "OFFICE_HEAD";
@@ -25,6 +29,6 @@ public static class CaseRoleCodes
     public static readonly IReadOnlyList<string> Order =
     [
         PrimaryLawyer, SecondaryLawyer, LegalAssistant, InstitutionJurist, InstitutionDelegated, Registrar,
-        OfficeHead, SupervisingHead, Monitor, InstitutionMonitoring, Admin, EarlierLevel,
+        RegistrarLocal, OfficeHead, SupervisingHead, Monitor, InstitutionMonitoring, Admin, EarlierLevel,
     ];
 }

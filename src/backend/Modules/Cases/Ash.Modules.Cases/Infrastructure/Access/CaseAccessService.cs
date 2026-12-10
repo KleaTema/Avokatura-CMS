@@ -111,7 +111,7 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
 
         if (c.RegisteredBy == userId && user.HasPermission(EditRegistrationPermission))
         {
-            roles.Add(CaseRoleCodes.Registrar);
+            roles.Add(user.HasPermission(OwnOfficeOnlyPermission) ? CaseRoleCodes.RegistrarLocal : CaseRoleCodes.Registrar);
         }
 
         if (user.Roles.Contains(OfficeHeadRole) && user.OfficeId == c.OfficeId)
