@@ -30,7 +30,13 @@ public enum CaseListTab
     /// of CaseAccessService — own, office, supervised, institution, all) plus, for the Protokoll, the ones it
     /// registered. Only a filter: no access rule of its own.
     /// </summary>
-    Closed
+    Closed,
+
+    /// <summary>
+    /// "Për ridrejtim" (change request 10.12.2026): the REGISTERED cases a Kryetar returned to the Protokoll (wrong office)
+    /// and nobody re-routed yet — only for case.reroute_office (Protokoll Qendror), never for a Protokoll Vendor.
+    /// </summary>
+    Reroute
 }
 
 /// <summary>Which tabs a user gets, decided by permissions and the kind of user — never by a role name alone.</summary>
@@ -54,6 +60,7 @@ public static class CaseListTabs
         CaseListTab.Supervised => "supervised",
         CaseListTab.All => "all",
         CaseListTab.Closed => "closed",
+        CaseListTab.Reroute => "reroute",
         _ => throw new ArgumentOutOfRangeException(nameof(tab))
     };
 
@@ -84,6 +91,12 @@ public static class CaseListTabs
         if (user.HasPermission(CreatePermission) && user.OfficeId is not null)
         {
             tabs.Add(CaseListTab.Registered);
+        }
+
+        if (user.HasPermission(Infrastructure.Access.CaseAccessService.ReroutePermission)
+            && !user.HasPermission(Infrastructure.Access.CaseAccessService.OwnOfficeOnlyPermission))
+        {
+            tabs.Add(CaseListTab.Reroute);
         }
 
         if (user.HasPermission(ViewOfficePermission) && user.OfficeId is not null)

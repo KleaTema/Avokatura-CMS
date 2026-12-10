@@ -310,6 +310,13 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
             return cases;
         }
 
+        // "Për ridrejtim": its own rule too (the tab is only for case.reroute_office, CaseListTabs.For; the case page
+        // follows CaseAccessService, which lets those users open a returned case)
+        if (f.Tab == CaseListTab.Reroute)
+        {
+            return cases;
+        }
+
         // task 054e: "Të mbyllura" = the user's access scope (CaseAccessService, unchanged) plus, for the Protokoll, the
         // closed cases it registered (its own tab's rule, at registration level)
         if (f.Tab == CaseListTab.Closed && user.HasPermission(CaseListTabs.CreatePermission))
@@ -443,14 +450,10 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
             CaseListTab.Mine => cases.Where(c => db.CaseAssignments.Any(a => a.UserId == userId && a.EndedAt == null && a.CaseId == c.Id)),
             // "Të regjistruarat nga unë" by registered_by (task 053j: a registration goes to the office of its court, not
             // to the registrar's) — the index of fk_cases_reg_by
-            // change request 10.12.2026: plus, for a Protokoll Qendror, every case a Kryetar returned (to re-route)
-            CaseListTab.Registered when user.HasPermission(CaseAccessService.ReroutePermission)
-                                        && !user.HasPermission(CaseAccessService.OwnOfficeOnlyPermission) =>
-                // a UNION, each branch on its own index (an OR scans the table): fk_cases_reg_by, and the FK index of
-                // returned_to_registry_by (set together with _at, ck_cases_returned)
-                cases.Where(c => c.RegisteredBy == userId)
-                    .Union(cases.Where(c => c.ReturnedToRegistryBy != null && c.LifecycleStatus == Case.Registered)),
             CaseListTab.Registered => cases.Where(c => c.RegisteredBy == userId),
+            // change request 10.12.2026: "Për ridrejtim" — every case a Kryetar returned and nobody re-routed yet; the FK
+            // index of returned_to_registry_by (set together with _at, ck_cases_returned; cleared on re-routing)
+            CaseListTab.Reroute => cases.Where(c => c.ReturnedToRegistryBy != null && c.LifecycleStatus == Case.Registered),
             // item 1a: a case the Kryetar returned to the Protokoll waits there, not in "Pa avokat"
             CaseListTab.Unassigned => cases.Where(c => c.OfficeId == officeId && c.LifecycleStatus == Case.Registered
                                                        && c.ReturnedToRegistryAt == null),

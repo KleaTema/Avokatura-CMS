@@ -271,17 +271,30 @@ public class LocalProtocolTests(MySqlFixture db) : IntegrationTest(db)
                 .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         }
 
-        // the Protokoll Qendror finds it in its list and re-routes it; the Tiranë Kryetar receives it
+        // the Protokoll Qendror finds it in "Për ridrejtim" (not in its own registrations) and re-routes it; the Tiranë
+        // Kryetar receives it. The Protokoll Vendor has no such tab.
         using var central = factory.CreateClient().AsUser(Protokoll);
-        var list = await central.GetFromJsonAsync<JsonElement>("/api/cases?tab=registered&limit=100", Ct);
-        list.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("caseCode").GetString()).ShouldContain(code);
+        async Task<List<string?>> Codes(HttpClient client, string tab) =>
+            (await client.GetFromJsonAsync<JsonElement>($"/api/cases?tab={tab}&limit=100", Ct)).GetProperty("items")
+            .EnumerateArray().Select(i => i.GetProperty("caseCode").GetString()).ToList();
+        (await Codes(central, "reroute")).ShouldBe([code]);
+        (await Codes(central, "registered")).ShouldNotContain(code);
+        var tabs = (await central.GetFromJsonAsync<JsonElement>("/api/cases/tabs", Ct)).GetProperty("tabs").EnumerateArray()
+            .ToDictionary(t => t.GetProperty("tab").GetString()!, t => t.GetProperty("count").GetInt32());
+        tabs["reroute"].ShouldBe(1);
+        using (var vendor = factory.CreateClient().AsUser(w.Vendor))
+        {
+            (await vendor.GetFromJsonAsync<JsonElement>("/api/cases/tabs", Ct)).GetProperty("tabs").EnumerateArray()
+                .Select(t => t.GetProperty("tab").GetString()).ShouldNotContain("reroute");
+            (await vendor.GetAsync("/api/cases?tab=reroute", Ct)).StatusCode.ShouldNotBe(HttpStatusCode.OK);
+        }
+
         var moved = await central.PostAsJsonAsync($"/api/cases/{id}/office", new { officePublicId = tr, rowVersion = await RowVersion(caseId) }, Ct);
         moved.StatusCode.ShouldBe(HttpStatusCode.OK, await moved.Content.ReadAsStringAsync(Ct));
         (await OfficeOf(caseId)).ShouldBe(w.Seed.OfficeTrId);
         (await Notified(Kryetar, caseId, "CASE_REGISTERED")).ShouldBe(1L);
 
-        // re-routed: no longer in the Protokoll Qendror's list (not its registration)
-        list = await central.GetFromJsonAsync<JsonElement>("/api/cases?tab=registered&limit=100", Ct);
-        list.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("caseCode").GetString()).ShouldNotContain(code);
+        // re-routed: "Për ridrejtim" is empty again
+        (await Codes(central, "reroute")).ShouldBeEmpty();
     }
 }

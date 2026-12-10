@@ -103,7 +103,7 @@ Two roles, a user holds at most one of them (refused on create, grant, update an
 | Own lists, dashboard, chat | its own registrations | the same |
 | Full case page after assignment | no | no |
 | Registers / continues for | any office: the court's office, editable (audited) | **only its own office**, from the user — the request's office is ignored; a court of another office registers with the warning "Kjo gjykatë mbulohet nga {zyra}. Çështja do të regjistrohet për {zyra e përdoruesit}." |
-| Re-routes a case the Kryetar returned (`case.change_office`) | yes, any returned case (`case.reroute_office`) | never |
+| Re-routes a case the Kryetar returned (`case.change_office`) | yes, any returned case (`case.reroute_office`), listed in the tab "Për ridrejtim" | never (no such tab) |
 | Told when its registration is returned | yes (to re-route it) | yes, for information; every Protokoll Qendror is told for the action |
 
 `case.register_own_office_only` (LOCAL_PROTOCOL) is a restriction: it wins over every other role the user holds

@@ -749,6 +749,7 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
     [Theory]
     [InlineData("avokat1@ash.local", CaseListTab.Mine, "case_assignments", "ix_ca_user_current")]
     [InlineData("protokoll@ash.local", CaseListTab.Registered, "cases", null)]
+    [InlineData("protokoll@ash.local", CaseListTab.Reroute, "cases", null)]
     [InlineData("kryetar@ash.local", CaseListTab.Unassigned, "cases", null)]
     [InlineData("kryetar@ash.local", CaseListTab.Office, "cases", null)]
     [InlineData("institucion@ash.local", CaseListTab.Institution, "case_institutions", "ix_ci_institution")]
