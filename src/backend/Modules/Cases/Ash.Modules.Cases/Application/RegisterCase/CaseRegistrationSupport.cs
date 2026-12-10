@@ -142,6 +142,12 @@ internal sealed class CaseRegistrationSupport(
         }
     }
 
+    /// <summary>The restriction of the Protokoll Vendor (script 039): registers and continues only for the own office.</summary>
+    public const string OwnOfficeOnlyPermission = Infrastructure.Access.CaseAccessService.OwnOfficeOnlyPermission;
+
+    public static string OtherCourtMessage(string courtOffice, string ownOffice) =>
+        $"Kjo gjykatë mbulohet nga {courtOffice}. Çështja do të regjistrohet për {ownOffice}.";
+
     public const string OfficeUnmappedMessage = "Kjo gjykatë nuk i është caktuar asnjë zyre: zgjidhni zyrën që e ndjek.";
 
     /// <summary>
@@ -151,11 +157,31 @@ internal sealed class CaseRegistrationSupport(
     /// a court no office covers needs the choice (400 on officePublicId). The office must be active with an active
     /// head, who receives the case. Checked before anything is written (a new dossier: before create_dossier).
     /// </summary>
-    public async Task<Result<RegistrationOffice>> ResolveOfficeAsync(ushort courtId, Guid? chosenOfficePublicId, CancellationToken ct)
+    /// <remarks>
+    /// Change request 10.12.2026: a user holding <see cref="OwnOfficeOnlyPermission"/> (Protokoll Vendor) ALWAYS registers
+    /// and continues for the own office (users.office_id), whatever another role allows: the office in the request is
+    /// ignored, never trusted. A court covered by another office is allowed, with the non-blocking warning
+    /// "office.other_court" in <paramref name="warnings"/>.
+    /// </remarks>
+    public async Task<Result<RegistrationOffice>> ResolveOfficeAsync(
+        ushort courtId, Guid? chosenOfficePublicId, CancellationToken ct, List<RegistrationWarning>? warnings = null)
     {
         var mapped = await offices.GetByCourtAsync(courtId, ct);
         OfficeInfo? office;
-        if (chosenOfficePublicId is { } chosen)
+        if (user.HasPermission(OwnOfficeOnlyPermission))
+        {
+            office = user.OfficeId is { } own ? await offices.GetByIdAsync(own, ct) : null;
+            if (office is null || !office.IsActive)
+            {
+                return OfficeFieldError("Zyra juaj nuk është aktive. Kontaktoni administratorin.");
+            }
+
+            if (mapped is not null && mapped.Id != office.Id)
+            {
+                warnings?.Add(new RegistrationWarning("office.other_court", OtherCourtMessage(mapped.Name, office.Name)));
+            }
+        }
+        else if (chosenOfficePublicId is { } chosen)
         {
             office = await offices.GetAsync(chosen, ct);
             if (office is null || !office.IsActive)

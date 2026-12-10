@@ -139,16 +139,31 @@ export function RegistrationForm({
   const offices = useRegistrationOffices(courtId ? Number(courtId) : null)
   const courtOffice = courtId ? (offices.data?.courtOfficePublicId ?? null) : null
   const officesFor = offices.data && courtId ? courtId : null
+  // change request 10.12.2026: a Protokoll Vendor registers only for its own office — shown read-only (the server
+  // takes it from the user, never from the form); the court picker opens with the courts that office covers
+  const own = useRegistrationOffices(null).data
+  const ownOffice = own?.ownOffice ?? null
+  const ownCourtIds = own?.ownCourtIds ?? null
+  const [showAllCourts, setShowAllCourts] = useState(false)
   useEffect(() => {
+    if (ownOffice) {
+      setValue('officePublicId', ownOffice.publicId)
+      return
+    }
     if (officesFor === null) return
     setValue('officePublicId', courtOffice ?? '', { shouldValidate: courtOffice !== null })
-  }, [officesFor, courtOffice, setValue])
+  }, [officesFor, courtOffice, ownOffice, setValue])
+  const courtOfficeName = (offices.data?.offices ?? []).find((o) => o.publicId === courtOffice)?.name
   const today = todayValue()
   const isOtherHearing = (hearingTypes.data ?? []).some((h) => h.code === hearingTypeCode && h.isOther)
   const [hearingDate, hearingTime, hearingOtherText] = useWatch({ control, name: ['hearingDate', 'hearingTime', 'hearingOtherText'] })
   const hearingFilled = hasFirstHearing({ hearingDate, hearingTime, hearingOtherText })
 
   const courtList = useMemo(() => courts.data ?? [], [courts.data])
+  const pickableCourts = useMemo(
+    () => (ownCourtIds && !showAllCourts ? courtList.filter((c) => ownCourtIds.includes(Number(c.id))) : courtList),
+    [courtList, ownCourtIds, showAllCourts],
+  )
   const courtName = (id: string | null) => courtList.find((c) => String(c.id) === id)?.name
 
   // ---------------------------------------------------------------- leaving with unsaved input
@@ -403,13 +418,20 @@ export function RegistrationForm({
                 />
               )}
             />
+            {ownOffice && (
+              <FormControlLabel
+                sx={{ flex: 1, mt: { md: 1 } }}
+                control={<Checkbox checked={showAllCourts} onChange={(e) => setShowAllCourts(e.target.checked)} />}
+                label={t.fields.showAllCourts}
+              />
+            )}
             <Box sx={{ flex: 2 }}>
               <Controller
                 name="courtId"
                 control={control}
                 render={({ field }) => (
                   <CourtPicker
-                    courts={courtList}
+                    courts={pickableCourts}
                     levels={levels.data ?? []}
                     levelCode={courtLevelCode}
                     value={field.value}
@@ -457,34 +479,48 @@ export function RegistrationForm({
               )}
             />
           </Stack>
-          <Controller
-            name="officePublicId"
-            control={control}
-            render={({ field }) => (
-              <AppSelect
-                required
-                name={field.name}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                inputRef={field.ref}
+          {ownOffice ? (
+            <Stack spacing={1}>
+              <TextField
                 label={t.fields.office}
-                disabled={!courtId}
-                error={!!errors.officePublicId}
-                helperText={
-                  errors.officePublicId?.message ??
-                  (!courtId || offices.isPending
-                    ? undefined
-                    : courtOffice === null
-                      ? t.fields.officeUnmapped
-                      : officePublicId && officePublicId !== courtOffice
-                        ? t.fields.officeOverride
-                        : t.fields.officeFromCourt)
-                }
-                options={(offices.data?.offices ?? []).map((o) => ({ value: o.publicId, label: o.name }))}
+                value={ownOffice.name}
+                slotProps={{ input: { readOnly: true } }}
+                helperText={t.fields.officeOwnOnly}
               />
-            )}
-          />
+              {courtOffice && courtOffice !== ownOffice.publicId && courtOfficeName && (
+                <Alert severity="warning">{t.fields.otherCourtWarning(courtOfficeName, ownOffice.name)}</Alert>
+              )}
+            </Stack>
+          ) : (
+            <Controller
+              name="officePublicId"
+              control={control}
+              render={({ field }) => (
+                <AppSelect
+                  required
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  label={t.fields.office}
+                  disabled={!courtId}
+                  error={!!errors.officePublicId}
+                  helperText={
+                    errors.officePublicId?.message ??
+                    (!courtId || offices.isPending
+                      ? undefined
+                      : courtOffice === null
+                        ? t.fields.officeUnmapped
+                        : officePublicId && officePublicId !== courtOffice
+                          ? t.fields.officeOverride
+                          : t.fields.officeFromCourt)
+                  }
+                  options={(offices.data?.offices ?? []).map((o) => ({ value: o.publicId, label: o.name }))}
+                />
+              )}
+            />
+          )}
         </FormSection>
 
         <FormSection title={t.sections.hearing}>

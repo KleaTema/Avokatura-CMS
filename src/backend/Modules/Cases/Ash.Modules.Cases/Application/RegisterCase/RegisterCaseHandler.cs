@@ -49,7 +49,7 @@ internal sealed class RegisterCaseHandler(
 
         // 3. "Zyra që e ndjek" (task 053j: the court's office, or the one chosen) and its head — before create_dossier
         //    so no unique code is spent on a refused request
-        var office = await support.ResolveOfficeAsync(lookups.Court.Id, req.OfficePublicId, ct);
+        var office = await support.ResolveOfficeAsync(lookups.Court.Id, req.OfficePublicId, ct, warnings);
         if (office.IsFailure)
         {
             return office.Error!;

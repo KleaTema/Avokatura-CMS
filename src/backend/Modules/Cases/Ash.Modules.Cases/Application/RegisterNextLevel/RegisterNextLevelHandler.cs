@@ -63,7 +63,7 @@ internal sealed class RegisterNextLevelHandler(
         support.WarnIfHearingInPast(hearingUtc, warnings);
 
         // "Zyra që e ndjek" (task 053j): the office of the court that issued the new summons, or the one chosen
-        var office = await support.ResolveOfficeAsync(lookups.Court.Id, req.OfficePublicId, ct);
+        var office = await support.ResolveOfficeAsync(lookups.Court.Id, req.OfficePublicId, ct, warnings);
         if (office.IsFailure)
         {
             return office.Error!;

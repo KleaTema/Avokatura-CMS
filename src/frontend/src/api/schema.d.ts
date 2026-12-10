@@ -4064,6 +4064,8 @@ export interface components {
             offices: components["schemas"]["RegistrationOfficeOption"][];
             /** Format: uuid */
             courtOfficePublicId: null | string;
+            ownOffice?: null | components["schemas"]["RegistrationOfficeOption"];
+            ownCourtIds?: null | (number | string)[];
         };
         RegistrationSearchItem: {
             /** Format: uuid */

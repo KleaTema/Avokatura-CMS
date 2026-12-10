@@ -1732,6 +1732,11 @@ export const sq = {
         office: 'Zyra që e ndjek',
         officeFromCourt: 'Zyra që mbulon këtë gjykatë.',
         officeOverride: 'Keni zgjedhur një zyrë tjetër nga ajo e gjykatës; ndryshimi regjistrohet.',
+        // change request 10.12.2026: the Protokoll Vendor
+        officeOwnOnly: 'Si Protokoll Vendor, regjistroni çështje vetëm për zyrën tuaj.',
+        otherCourtWarning: (courtOffice: string, ownOffice: string) =>
+          `Kjo gjykatë mbulohet nga ${courtOffice}. Çështja do të regjistrohet për ${ownOffice}.`,
+        showAllCourts: 'Shfaq të gjitha gjykatat',
         officeUnmapped: 'Kjo gjykatë nuk i është caktuar asnjë zyre: zgjidhni zyrën që e ndjek.',
         summonsNumber: 'Nr. fletëthirrjes',
         summonsType: 'Tipi i fletëthirrjes',

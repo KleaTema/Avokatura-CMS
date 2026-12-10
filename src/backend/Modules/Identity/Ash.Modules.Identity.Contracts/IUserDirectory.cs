@@ -64,6 +64,15 @@ public interface IUserDirectory
     /// <summary>Active users of every office that hold the role, in one query (e.g. all STATE_LAWYERs for a filter).</summary>
     Task<IReadOnlyList<RoleUser>> GetUsersByRoleAsync(string roleCode, CancellationToken ct = default);
 
+    /// <summary>
+    /// Active users holding a SYSTEM permission through any of their roles (change request 10.12.2026: every holder of
+    /// case.reroute_office is told of a case returned by a Kryetar of a Protokoll Vendor's registration).
+    /// </summary>
+    Task<IReadOnlyList<RoleUser>> GetUsersWithPermissionAsync(string permissionCode, CancellationToken ct = default);
+
+    /// <summary>Whether the user holds the SYSTEM permission through any of their roles (active or not).</summary>
+    Task<bool> HasPermissionAsync(long userId, string permissionCode, CancellationToken ct = default);
+
     /// <summary>Active users of the institution that hold the role (e.g. its INSTITUTION_JURISTs).</summary>
     Task<IReadOnlyList<OfficeUser>> GetInstitutionUsersByRoleAsync(long institutionId, string roleCode, CancellationToken ct = default);
 

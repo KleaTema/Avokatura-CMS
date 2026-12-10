@@ -248,7 +248,9 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
             || user.HasPermission(CaseScopeQuery.ViewAllPermission)
             || (user.HasPermission(CaseScopeQuery.ViewOfficePermission) && user.OfficeId == first.OfficeId)
             || supervised
-            || (first.RegisteredBy == userId && first.LifecycleStatus == CaseScopeQuery.RegisteredStatus);
+            || (first.RegisteredBy == userId && first.LifecycleStatus == CaseScopeQuery.RegisteredStatus)
+            // change request 10.12.2026: a returned case waits for a Protokoll Qendror to re-route it
+            || (Reroutes && first.LifecycleStatus == CaseScopeQuery.RegisteredStatus && first.ReturnedToRegistryAt != null);
 
         if (!canView)
         {
@@ -302,8 +304,20 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
     /// <summary>The Kryetar of the office returns a REGISTERED case without a primary to the Protokoll ("Ktheje te Protokolli").</summary>
     public const string ReturnToRegistryPermission = "case.return_to_registry";
 
-    /// <summary>The Protokoll who registered a case the Kryetar returned corrects its office ("Ndrysho zyrën").</summary>
+    /// <summary>
+    /// "Ndrysho zyrën" on a case the Kryetar returned — change request 10.12.2026: any holder of
+    /// <see cref="ReroutePermission"/> (Protokoll Qendror), never one restricted to the own office (Protokoll Vendor).
+    /// </summary>
     public const string ChangeOfficePermission = "case.change_office";
+
+    /// <summary>System permission (script 039, PROTOCOL only): re-route any case a Kryetar returned to the Protokoll.</summary>
+    public const string ReroutePermission = "case.reroute_office";
+
+    /// <summary>System permission (script 039, LOCAL_PROTOCOL): a restriction that wins over every other role.</summary>
+    public const string OwnOfficeOnlyPermission = "case.register_own_office_only";
+
+    /// <summary>Whether the user re-routes returned cases: the permission, and not restricted to the own office.</summary>
+    private bool Reroutes => user.HasPermission(ReroutePermission) && !user.HasPermission(OwnOfficeOnlyPermission);
 
     /// <summary>"Institucioni me delegim" gives the delegation back ("Ktheje delegimin").</summary>
     public const string ReturnDelegationPermission = "delegation.return";
@@ -321,7 +335,8 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
     ///   case.transfer, while the case has a current primary or secondary;
     /// - case.return_to_registry: the Kryetar of the case's own office (case.assign_lawyer), REGISTERED, no primary, not
     ///   returned already;
-    /// - case.change_office: the Protokoll who registered it (case.edit_registration), REGISTERED and returned;
+    /// - case.change_office: a Protokoll Qendror (case.reroute_office, not restricted to the own office), REGISTERED and
+    ///   returned — whoever registered it (change request 10.12.2026);
     /// - delegation.return: "Institucioni me delegim" of the institution the ACTIVE case is delegated to.
     /// </summary>
     private async Task AddUndoActionsAsync(
@@ -351,7 +366,7 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
             effective.Add(ReturnToRegistryPermission);
         }
 
-        if (registeredByUser && status == Case.Registered && returned && user.HasPermission(EditRegistrationPermission))
+        if (status == Case.Registered && returned && Reroutes)
         {
             effective.Add(ChangeOfficePermission);
         }

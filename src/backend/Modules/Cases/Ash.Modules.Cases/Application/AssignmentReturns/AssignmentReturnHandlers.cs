@@ -207,8 +207,8 @@ internal sealed class ReturnAssignmentHandler(
 /// <summary>
 /// POST /api/cases/{id}/return-to-registry — "Ktheje te Protokolli" (case.return_to_registry, the office's Kryetar, a
 /// REGISTERED case without a primary): the case is marked returned with the reason (cases.returned_to_registry_*),
-/// stays REGISTERED and appears for the Protokoll who registered it, who corrects the office. RETURNED_TO_REGISTRY;
-/// that Protokoll is notified.
+/// stays REGISTERED and appears for the Protokoll who registered it and (change request 10.12.2026) every Protokoll
+/// Qendror, who re-routes it. RETURNED_TO_REGISTRY; who is notified: see the end of Handle.
 /// </summary>
 internal sealed class ReturnToRegistryHandler(
     CaseDataGate gate, IUserDirectory users, IHistoryWriter history, IAuditLog audit, IEventPublisher events,
@@ -243,8 +243,26 @@ internal sealed class ReturnToRegistryHandler(
 
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
             details: new { Action = "RETURN_TO_REGISTRY", Reason = reason });
-        await events.PublishAsync(new AssignmentUndone(c.PublicId, AssignmentUndone.Office, true, actor.Name, reason,
-            [refs[c.RegisteredBy].PublicId]), ct);
+        // change request 10.12.2026: a Protokoll Qendror registrar re-routes it (as before); a Protokoll Vendor registrar
+        // is told for information and every Protokoll Qendror (case.reroute_office) for the action
+        var registrar = refs[c.RegisteredBy].PublicId;
+        if (await users.HasPermissionAsync(c.RegisteredBy, CaseAccessService.OwnOfficeOnlyPermission, ct))
+        {
+            await events.PublishAsync(new AssignmentUndone(c.PublicId, AssignmentUndone.OfficeInfo, true, actor.Name, reason,
+                [registrar]), ct);
+            var reroute = (await users.GetUsersWithPermissionAsync(CaseAccessService.ReroutePermission, ct))
+                .Where(u => u.Id != user.UserId && u.PublicId != registrar).Select(u => u.PublicId).ToList();
+            if (reroute.Count > 0)
+            {
+                await events.PublishAsync(new AssignmentUndone(c.PublicId, AssignmentUndone.Office, true, actor.Name, reason,
+                    reroute), ct);
+            }
+        }
+        else
+        {
+            await events.PublishAsync(new AssignmentUndone(c.PublicId, AssignmentUndone.Office, true, actor.Name, reason,
+                [registrar]), ct);
+        }
         return new UndoResponse(c.RowVersion, c.LifecycleStatus);
     }
 }

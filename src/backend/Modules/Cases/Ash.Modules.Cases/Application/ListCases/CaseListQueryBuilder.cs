@@ -443,6 +443,11 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
             CaseListTab.Mine => cases.Where(c => db.CaseAssignments.Any(a => a.UserId == userId && a.EndedAt == null && a.CaseId == c.Id)),
             // "Të regjistruarat nga unë" by registered_by (task 053j: a registration goes to the office of its court, not
             // to the registrar's) — the index of fk_cases_reg_by
+            // change request 10.12.2026: plus, for a Protokoll Qendror, every case a Kryetar returned (to re-route)
+            CaseListTab.Registered when user.HasPermission(CaseAccessService.ReroutePermission)
+                                        && !user.HasPermission(CaseAccessService.OwnOfficeOnlyPermission) =>
+                cases.Where(c => c.RegisteredBy == userId
+                                 || (c.LifecycleStatus == Case.Registered && c.ReturnedToRegistryAt != null)),
             CaseListTab.Registered => cases.Where(c => c.RegisteredBy == userId),
             // item 1a: a case the Kryetar returned to the Protokoll waits there, not in "Pa avokat"
             CaseListTab.Unassigned => cases.Where(c => c.OfficeId == officeId && c.LifecycleStatus == Case.Registered

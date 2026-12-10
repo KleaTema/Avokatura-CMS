@@ -123,6 +123,32 @@ public sealed class UserDirectory(IdentityDbContext db) : IUserDirectory
         return rows.Select(u => new RoleUser(u.Id, u.PublicId, $"{u.FirstName} {u.LastName}", u.OfficeId)).ToList();
     }
 
+    public async Task<IReadOnlyList<RoleUser>> GetUsersWithPermissionAsync(string permissionCode, CancellationToken ct = default)
+    {
+        var ids = await db.Database.SqlQuery<uint>($"""
+            SELECT DISTINCT ur.user_id AS Value FROM user_roles ur
+            JOIN role_permissions rp ON rp.role_id = ur.role_id
+            JOIN permissions p ON p.id = rp.permission_id
+            WHERE p.code = {permissionCode} AND p.scope = 'SYSTEM'
+            """).ToListAsync(ct);
+        var rows = await db.Users.AsNoTracking()
+            .Where(u => u.IsActive && ids.Contains(u.Id))
+            .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName, u.OfficeId })
+            .ToListAsync(ct);
+        return rows.Select(u => new RoleUser(u.Id, u.PublicId, $"{u.FirstName} {u.LastName}", u.OfficeId)).ToList();
+    }
+
+    public async Task<bool> HasPermissionAsync(long userId, string permissionCode, CancellationToken ct = default)
+    {
+        var id = (uint)userId;
+        return (await db.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS Value FROM user_roles ur
+            JOIN role_permissions rp ON rp.role_id = ur.role_id
+            JOIN permissions p ON p.id = rp.permission_id
+            WHERE ur.user_id = {id} AND p.code = {permissionCode} AND p.scope = 'SYSTEM'
+            """).SingleAsync(ct)) > 0;
+    }
+
     public async Task<IReadOnlyList<OfficeUser>> GetInstitutionUsersByRoleAsync(
         long institutionId, string roleCode, CancellationToken ct = default)
     {

@@ -30,4 +30,7 @@ public interface IOfficeDirectory
     /// its office is inactive.
     /// </summary>
     Task<OfficeInfo?> GetByCourtAsync(int courtId, CancellationToken ct = default);
+
+    /// <summary>The courts an office handles (active office_courts rows): the Protokoll Vendor's court picker.</summary>
+    Task<IReadOnlyList<int>> ListCourtIdsAsync(long officeId, CancellationToken ct = default);
 }

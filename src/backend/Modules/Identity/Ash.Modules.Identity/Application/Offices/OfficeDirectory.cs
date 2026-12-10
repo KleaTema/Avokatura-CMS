@@ -53,4 +53,15 @@ public sealed class OfficeDirectory(IdentityDbContext db) : IOfficeDirectory
                       select new OfficeInfo(o.Id, o.PublicId, o.Name, o.IsActive))
             .SingleOrDefaultAsync(ct);
     }
+
+    public async Task<IReadOnlyList<int>> ListCourtIdsAsync(long officeId, CancellationToken ct = default)
+    {
+        var office = (ushort)officeId;
+        return (await db.OfficeCourts.AsNoTracking()
+                .Where(oc => oc.OfficeId == office && oc.IsActive)
+                .Select(oc => oc.CourtId)
+                .ToListAsync(ct))
+            .Select(c => (int)c)
+            .ToList();
+    }
 }

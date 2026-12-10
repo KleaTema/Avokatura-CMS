@@ -78,6 +78,7 @@ public static class NotificationTexts
         var body = kind switch
         {
             "OFFICE" => $"{actorName} e ktheu çështjen {Case(c)} te Protokolli: {reason}",
+            "OFFICE_INFO" => $"Kryetari e ktheu çështjen {Case(c)}: {reason}. Ridrejtimin e bën Protokolli Qendror.",
             "DELEGATION" => $"{actorName} e ktheu delegimin e çështjes {Case(c)}: {reason}",
             "RELATION" => $"{actorName} e ktheu relatimin e çështjes {Case(c)}: {reason}",
             _ => $"{actorName} e ktheu çështjen {Case(c)}: {reason}",

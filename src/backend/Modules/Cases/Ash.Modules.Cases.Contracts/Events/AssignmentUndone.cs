@@ -19,6 +19,12 @@ public sealed record AssignmentUndone(
 {
     /// <summary>The office routing: the Kryetar returned the case to the Protokoll.</summary>
     public const string Office = "OFFICE";
+
+    /// <summary>
+    /// Change request 10.12.2026: the same return, told for information to the Protokoll Vendor who registered it (the
+    /// Protokoll Qendror re-routes it).
+    /// </summary>
+    public const string OfficeInfo = "OFFICE_INFO";
     public const string Primary = "PRIMARY";
     public const string Secondary = "SECONDARY";
     public const string Assistant = "ASSISTANT";
