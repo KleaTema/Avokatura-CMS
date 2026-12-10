@@ -28,7 +28,14 @@ export function UsersRolesDialog({ user, onClose }: { user: AdminUser; onClose: 
 
   const scope = current.institution ? 'INSTITUTION' : 'OFFICE'
   const nameOf = (code: string) => roles.data?.find((r) => r.code === code)?.name ?? code
-  const grantable = (roles.data ?? []).filter((r) => r.scope === scope && !current.roles.includes(r.code))
+  // Protokoll Qendror and Protokoll Vendor exclude each other (the server refuses it too); the Vendor's office
+  // must be a Zyrë Vendore — the server says so when it is not
+  const excluded = (code: string) =>
+    (code === 'LOCAL_PROTOCOL' && current.roles.includes('PROTOCOL')) ||
+    (code === 'PROTOCOL' && current.roles.includes('LOCAL_PROTOCOL'))
+  const grantable = (roles.data ?? []).filter(
+    (r) => r.scope === scope && !current.roles.includes(r.code) && !excluded(r.code),
+  )
   const busy = grant.isPending || revoke.isPending
 
   const onGrant = async () => {

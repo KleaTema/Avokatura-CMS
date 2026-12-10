@@ -33,7 +33,41 @@ public sealed class UserAdminSupport(
     // task 053k: "Institucioni", "Juristi i institucionit", "Institucioni me delegim"
     public static readonly string[] InstitutionRoles = ["INSTITUTION_USER", "INSTITUTION_JURIST", "INSTITUTION_DELEGATE"];
     // task 053i: SECONDARY_LAWYER ("Avokat sekondar") is an office role of its own; a user may hold it with STATE_LAWYER
-    public static readonly string[] OfficeRoles = ["ADMIN", "PROTOCOL", "OFFICE_HEAD", "STATE_LAWYER", "SECONDARY_LAWYER", "LEGAL_ASSISTANT", "MONITOR"];
+    public static readonly string[] OfficeRoles = ["ADMIN", "PROTOCOL", "LOCAL_PROTOCOL", "OFFICE_HEAD", "STATE_LAWYER", "SECONDARY_LAWYER", "LEGAL_ASSISTANT", "MONITOR"];
+
+    /// <summary>"Protokoll Qendror" and "Protokoll Vendor" (change request 10.12.2026): a user holds at most one of them.</summary>
+    public const string ProtocolRole = "PROTOCOL";
+    public const string LocalProtocolRole = "LOCAL_PROTOCOL";
+    public const string LocalOfficeType = "LOCAL";
+
+    public const string BothProtocolsMessage =
+        "Një përdorues nuk mund të jetë njëkohësisht Protokoll Qendror dhe Protokoll Vendor.";
+    public const string LocalProtocolOfficeMessage = "Protokolli Vendor caktohet vetëm në një Zyrë Vendore.";
+
+    /// <summary>
+    /// The role rules that depend on the whole set of roles and the office (create, update, grant, the users import):
+    /// PROTOCOL and LOCAL_PROTOCOL exclude each other; LOCAL_PROTOCOL needs an office of type LOCAL
+    /// (<paramref name="officeType"/>, null = no office).
+    /// </summary>
+    public static Error? ValidateRoleSet(IReadOnlyCollection<string> roles, string? officeType)
+    {
+        if (roles.Contains(ProtocolRole) && roles.Contains(LocalProtocolRole))
+        {
+            return Error.Validation("user.both_protocol_roles", BothProtocolsMessage);
+        }
+
+        if (roles.Contains(LocalProtocolRole) && officeType != LocalOfficeType)
+        {
+            return Error.Validation("user.local_protocol_office", LocalProtocolOfficeMessage);
+        }
+
+        return null;
+    }
+
+    public Task<string?> OfficeTypeAsync(ushort? officeId, CancellationToken ct) =>
+        officeId is null
+            ? Task.FromResult<string?>(null)
+            : db.Offices.AsNoTracking().Where(o => o.Id == officeId).Select(o => (string?)o.OfficeType).SingleOrDefaultAsync(ct);
 
     public ICurrentUser Actor => currentUser;
 

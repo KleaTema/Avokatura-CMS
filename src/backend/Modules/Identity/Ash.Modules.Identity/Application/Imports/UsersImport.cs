@@ -197,6 +197,12 @@ public sealed class UsersImport(
                 }
             }
 
+            // Protokoll Qendror / Vendor: not both; a Protokoll Vendor only in a LOCAL office (no office or a central one → error)
+            if (institution is null && UserAdminSupport.ValidateRoleSet(roleCodes, office?.OfficeType) is { } setError)
+            {
+                errors.Add(new(setError.Code == "user.local_protocol_office" ? OfficeCode : Roles, setError.Message));
+            }
+
             if (r[Position] is { Length: > MaxPosition })
             {
                 errors.Add(new(Position, $"Deri në {MaxPosition} shkronja."));
@@ -353,6 +359,16 @@ public sealed class UsersImport(
     private async Task<Error?> UpdateAsync(Payload p, CancellationToken ct)
     {
         var id = p.ExistingPublicId!.Value;
+        // removed roles first, then the office, then the new roles: PROTOCOL → LOCAL_PROTOCOL (exclusive) and a
+        // Protokoll Vendor moving to the central office while losing the role both pass the per-step rules
+        foreach (var role in p.RolesToRemove)
+        {
+            if ((await revoke.Handle(id, role, ct)) is { IsFailure: true } revoked)
+            {
+                return revoked.Error;
+            }
+        }
+
         if (p.IdentityChanged)
         {
             var updated = await update.Handle(id, new UpdateUserRequest(p.Email, p.FirstName, p.LastName, p.OfficePublicId, p.InstitutionPublicId), ct);
@@ -367,14 +383,6 @@ public sealed class UsersImport(
             if ((await grant.Handle(id, role, ct)) is { IsFailure: true } granted)
             {
                 return granted.Error;
-            }
-        }
-
-        foreach (var role in p.RolesToRemove)
-        {
-            if ((await revoke.Handle(id, role, ct)) is { IsFailure: true } revoked)
-            {
-                return revoked.Error;
             }
         }
 

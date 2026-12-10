@@ -33,6 +33,11 @@ public sealed class GrantRoleHandler(IdentityDbContext db, UserAdminSupport supp
         var before = await support.RoleCodesAsync(user.Id, ct);
         if (!before.Contains(role))
         {
+            if (UserAdminSupport.ValidateRoleSet([.. before, role], await support.OfficeTypeAsync(user.OfficeId, ct)) is { } setError)
+            {
+                return setError;
+            }
+
             db.UserRoles.Add(new UserRoleRecord { UserId = user.Id, RoleId = roleId.Value, GrantedBy = (uint)support.Actor.UserId });
             await db.SaveChangesAsync(ct);
             var after = await support.RoleCodesAsync(user.Id, ct);

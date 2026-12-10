@@ -47,6 +47,11 @@ public sealed class CreateUserHandler(IdentityDbContext db, UserAdminSupport sup
             roleIds.Add(roleId.Value);
         }
 
+        if (UserAdminSupport.ValidateRoleSet(roles, await support.OfficeTypeAsync(org.Value.OfficeId, ct)) is { } setError)
+        {
+            return setError;
+        }
+
         if (await db.Users.AnyAsync(u => u.Email == email, ct))
         {
             return Error.Conflict("user.email_exists", "Ekziston tashmë një përdorues me këtë email.");

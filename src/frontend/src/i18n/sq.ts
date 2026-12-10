@@ -875,12 +875,16 @@ export const sq = {
       organizationType: 'Përdoruesi i përket',
       office: 'Zyra',
       institution: 'Institucioni',
+      role: 'Roli (opsional)',
+      roleHint: 'Rolet e tjera jepen më pas te „Rolet”.',
+      localProtocolHint: 'Protokolli Vendor regjistron çështje vetëm për zyrën e tij: zgjidhni një Zyrë Vendore.',
     },
     validation: {
       emailInvalid: 'Email-i nuk është i vlefshëm.',
       firstNameRequired: 'Emri është i detyrueshëm (deri në 100 shkronja).',
       lastNameRequired: 'Mbiemri është i detyrueshëm (deri në 100 shkronja).',
       officeRequired: 'Zgjidhni zyrën.',
+      localOfficeRequired: 'Protokolli Vendor caktohet vetëm në një Zyrë Vendore.',
       institutionRequired: 'Zgjidhni institucionin.',
     },
     // task 051: the sign-in identities

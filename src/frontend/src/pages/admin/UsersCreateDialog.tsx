@@ -18,11 +18,14 @@ import { Controller, useForm, useWatch, type Path } from 'react-hook-form'
 import { z } from 'zod'
 import { InstitutionPicker, type PickedInstitution } from '../../components/InstitutionPicker'
 import { OptionPicker } from '../../components/OptionPicker'
-import { useAdminOffices, useCreateUser } from '../../features/admin/api'
+import { useAdminOffices, useAdminRoles, useCreateUser } from '../../features/admin/api'
 import { sq } from '../../i18n/sq'
 import { problemCode, problemMessage } from '../../lib/problem'
 
 const t = sq.adminUsers
+
+/** "Protokoll Vendor": the office is required and must be a Zyrë Vendore (the server checks it too). */
+const LOCAL_PROTOCOL = 'LOCAL_PROTOCOL'
 
 const schema = z
   .object({
@@ -31,11 +34,16 @@ const schema = z
     lastName: z.string().trim().min(1, t.validation.lastNameRequired).max(100, t.validation.lastNameRequired),
     organizationType: z.enum(['office', 'institution']),
     officeId: z.string(),
+    role: z.string(),
     institutionId: z.string(),
   })
   .superRefine((v, ctx) => {
     if (v.organizationType === 'office' && !v.officeId)
-      ctx.addIssue({ code: 'custom', path: ['officeId'], message: t.validation.officeRequired })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['officeId'],
+        message: v.role === LOCAL_PROTOCOL ? t.validation.localOfficeRequired : t.validation.officeRequired,
+      })
     if (v.organizationType === 'institution' && !v.institutionId)
       ctx.addIssue({ code: 'custom', path: ['institutionId'], message: t.validation.institutionRequired })
   })
@@ -48,6 +56,7 @@ const defaultValues: FormValues = {
   lastName: '',
   organizationType: 'office',
   officeId: '',
+  role: '',
   institutionId: '',
 }
 
@@ -58,11 +67,13 @@ const fieldOfCode: Record<string, Path<FormValues>> = {
   'user.first_name_invalid': 'firstName',
   'user.last_name_invalid': 'lastName',
   'user.office_not_found': 'officeId',
+  'user.local_protocol_office': 'officeId',
   'user.institution_not_found': 'institutionId',
 }
 
 export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const offices = useAdminOffices(open)
+  const roles = useAdminRoles()
   const create = useCreateUser()
   const [formError, setFormError] = useState<string | null>(null)
   const [institution, setInstitution] = useState<PickedInstitution | null>(null)
@@ -73,7 +84,7 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
     setError,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues })
-  const organizationType = useWatch({ control, name: 'organizationType' })
+  const [organizationType, role] = useWatch({ control, name: ['organizationType', 'role'] })
 
   const close = () => {
     reset(defaultValues)
@@ -92,7 +103,7 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
         lastName: v.lastName,
         officeId: v.organizationType === 'office' ? v.officeId : null,
         institutionId: v.organizationType === 'institution' ? v.institutionId : null,
-        roles: null,
+        roles: v.organizationType === 'office' && v.role ? [v.role] : null,
       })
       close()
     } catch (error) {
@@ -104,7 +115,9 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
 
   const lookupError = offices.isError ? offices.error : null
   // new users go to active offices only
-  const activeOffices = (offices.data ?? []).filter((o) => o.isActive)
+  // a Protokoll Vendor: only the Zyra Vendore
+  const activeOffices = (offices.data ?? []).filter((o) => o.isActive && (role !== LOCAL_PROTOCOL || o.officeType === 'LOCAL'))
+  const officeRoles = (roles.data ?? []).filter((r) => r.scope === 'OFFICE')
 
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="sm" aria-labelledby="create-user-title">
@@ -167,6 +180,22 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
                 </div>
               )}
             />
+            {organizationType === 'office' && (
+              <Controller
+                name="role"
+                control={control}
+                render={({ field }) => (
+                  <OptionPicker
+                    options={officeRoles.map((r) => ({ value: r.code, label: r.name }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    label={t.create.role}
+                    disabled={roles.isPending}
+                    helperText={field.value === LOCAL_PROTOCOL ? t.create.localProtocolHint : t.create.roleHint}
+                  />
+                )}
+              />
+            )}
             {organizationType === 'office' ? (
               <Controller
                 name="officeId"

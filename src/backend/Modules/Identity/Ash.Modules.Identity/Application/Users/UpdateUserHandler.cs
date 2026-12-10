@@ -39,6 +39,13 @@ public sealed class UpdateUserHandler(IdentityDbContext db, UserAdminSupport sup
 
         if (org.Value.OfficeId != user.OfficeId)
         {
+            // a Protokoll Vendor moves only to another LOCAL office (its cases keep their office)
+            if (UserAdminSupport.ValidateRoleSet(await support.RoleCodesAsync(user.Id, ct),
+                    await support.OfficeTypeAsync(org.Value.OfficeId, ct)) is { } setError)
+            {
+                return setError;
+            }
+
             var headError = await support.HeadOfOfficeErrorAsync(user.Id, ct);
             if (headError is not null)
             {
