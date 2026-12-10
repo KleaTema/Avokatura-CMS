@@ -275,7 +275,7 @@ internal sealed class ReturnToRegistryHandler(
 /// </summary>
 internal sealed class ChangeOfficeHandler(
     CasesDbContext db, CaseDataGate gate, CaseRegistrationSupport registration, IOfficeDirectory offices,
-    IHistoryWriter history, IAuditLog audit, IEventPublisher events)
+    IHistoryWriter history, IAuditLog audit, IEventPublisher events, IUserDirectory users, ICurrentUser user)
 {
     public async Task<Result<UndoResponse>> Handle(Guid casePublicId, ChangeOfficeRequest req, CancellationToken ct)
     {
@@ -317,6 +317,12 @@ internal sealed class ChangeOfficeHandler(
         }
 
         var oldOffice = (await offices.GetByIdAsync(c.OfficeId, ct))?.Name;
+        // change request 10.12.2026: the registrar and the Kryetar who returned it are told — never the re-routing user
+        var returnedBy = c.ReturnedToRegistryBy is { } r ? (long?)r : null;
+        var refs = await users.GetRefsAsync(new[] { (long)c.RegisteredBy, user.UserId }.Concat(returnedBy is { } rb ? [rb] : []).Distinct().ToList(), ct);
+        var told = new[] { (long?)c.RegisteredBy, returnedBy }
+            .Where(id => id is { } x && x != user.UserId && refs.ContainsKey(x))
+            .Select(id => refs[id!.Value].PublicId).Distinct().ToList();
         c.OfficeId = (ushort)target.Office.Id;
         c.ReturnedToRegistryAt = null;
         c.ReturnedToRegistryBy = null;
@@ -337,7 +343,8 @@ internal sealed class ChangeOfficeHandler(
 
         audit.Record(AuditActions.CaseUpdate, "CASE", (long)c.Id, (long)c.Id,
             details: new { Action = "CHANGE_OFFICE", From = oldOffice, To = target.Office.Name });
-        await events.PublishAsync(new CaseOfficeChanged(c.PublicId, target.Office.Id, target.Head.PublicId), ct);
+        await events.PublishAsync(new CaseOfficeChanged(c.PublicId, target.Office.Id, target.Head.PublicId,
+            refs[user.UserId].Name, target.Office.Name, told), ct);
         return new UndoResponse(c.RowVersion, c.LifecycleStatus);
     }
 }

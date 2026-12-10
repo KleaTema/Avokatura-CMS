@@ -37,4 +37,10 @@ public sealed record AssignmentUndone(
 /// The Protokoll corrected the office of a case the Kryetar returned: the new office's Kryetar receives it (notified as
 /// a new registration).
 /// </summary>
-public sealed record CaseOfficeChanged(Guid CasePublicId, long OfficeId, Guid HeadUserPublicId) : IEvent;
+/// <remarks>
+/// Change request 10.12.2026: <paramref name="ReroutedRecipientPublicIds"/> — the registrar and the Kryetar who returned
+/// it, never the re-routing user (chosen by the Cases module) — are told "u ridrejtua nga {emri} te {zyra}".
+/// </remarks>
+public sealed record CaseOfficeChanged(
+    Guid CasePublicId, long OfficeId, Guid HeadUserPublicId, string? ActorName = null, string? NewOfficeName = null,
+    IReadOnlyList<Guid>? ReroutedRecipientPublicIds = null) : IEvent;

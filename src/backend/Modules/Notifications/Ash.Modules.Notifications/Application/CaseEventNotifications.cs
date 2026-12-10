@@ -53,6 +53,11 @@ internal sealed class CaseEventNotifications(
         if (await CaseAsync(e.CasePublicId, ct) is { } c)
         {
             await sender.SendAsync(NotificationTexts.CaseRegistered(c), NotificationRecipients.Of(e.HeadUserPublicId), ct);
+            if (e.ReroutedRecipientPublicIds is { Count: > 0 } told && e.ActorName is { } actor && e.NewOfficeName is { } office)
+            {
+                await sender.SendAsync(NotificationTexts.CaseRerouted(c, actor, office),
+                    NotificationRecipients.Of(told.Select(x => (Guid?)x).ToArray()), ct);
+            }
         }
     }
 

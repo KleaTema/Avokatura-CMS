@@ -294,6 +294,28 @@ public class LocalProtocolTests(MySqlFixture db) : IntegrationTest(db)
         (await OfficeOf(caseId)).ShouldBe(w.Seed.OfficeTrId);
         (await Notified(Kryetar, caseId, "CASE_REGISTERED")).ShouldBe(1L);
 
+        // re-routed: the registrar and the returning Kryetar are each told once, never the re-routing user
+        var trName = (string)(await Scalar($"SELECT name FROM offices WHERE id = {w.Seed.OfficeTrId}"))!;
+        var rerouted = $"u ridrejtua nga Protokoll Dev te {trName}.";
+        (await Notified(w.Vendor, caseId, "CASE_REROUTED", rerouted)).ShouldBe(1L);
+        (await Notified(w.DrHead, caseId, "CASE_REROUTED", rerouted)).ShouldBe(1L);
+        (await Notified(w.Vendor, caseId, "CASE_REROUTED")).ShouldBe(1L);
+        (await Notified(w.DrHead, caseId, "CASE_REROUTED")).ShouldBe(1L);
+        (await Notified(Protokoll, caseId, "CASE_REROUTED")).ShouldBe(0L);
+        (await Notified(Kryetar, caseId, "CASE_REROUTED")).ShouldBe(0L);
+        (await Scalar($"SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id WHERE u.email = '{Protokoll}' AND n.case_id = {caseId} AND n.notification_type <> 'ASSIGNMENT_RETURNED'"))
+            .ShouldBe(0L);
+        (await Notified(w.Vendor, caseId, "CASE_REROUTED", $"Çështja {code} (")).ShouldBe(1L);
+
+        // the registrar still has it in "Të regjistruarat nga unë" (and opens it while REGISTERED), now in the new office
+        using (var vendor = factory.CreateClient().AsUser(w.Vendor))
+        {
+            (await Codes(vendor, "registered")).ShouldContain(code);
+            (await vendor.GetAsync($"/api/cases/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await OfficeOf(caseId)).ShouldBe(w.Seed.OfficeTrId);
+
         // re-routed: "Për ridrejtim" is empty again
         (await Codes(central, "reroute")).ShouldBeEmpty();
     }

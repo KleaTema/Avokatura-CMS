@@ -74,8 +74,12 @@ public static class NotificationTypes
     /// <summary>Someone gave back the assignment the user made (or a case of the user's office), with the reason.</summary>
     public const string AssignmentReturned = "ASSIGNMENT_RETURNED";
 
+    /// <summary>Change request 10.12.2026: a returned case was re-routed to another office (to its registrar and the returning Kryetar).</summary>
+    public const string CaseRerouted = "CASE_REROUTED";
+
     public static readonly IReadOnlyList<string> All =
     [
+        CaseRerouted,
         CaseHandedOff, HandoffWithdrawn, SupervisionAssigned, SupervisionEnded, AssignmentRevoked, AssignmentReturned,
         CaseRegistered, LawyerAssigned, LawyerRemoved, InstitutionCaseAssigned, AssistantAssigned, AssistantRemoved,
         JuristAssigned, JuristReplaced, InstitutionLinked, CaseDelegated, CaseUndelegated, PreviousLevelNotClosed,
