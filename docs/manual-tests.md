@@ -1211,7 +1211,11 @@ Vendore Durrës). protokoll@ stays Protokoll Qendror.
    Tiranë court). *Njofto avokatin dhe Kryetarin* works as before.
 5. **Returned:** as kryetar.vl@ *Ktheje te Protokolli* on that case → protokoll.vl@ gets "Kryetari e ktheu çështjen …:
    {arsye}. Ridrejtimin e bën Protokolli Qendror." and has no *Ndrysho zyrën*; protokoll@ gets the usual notification,
-   finds the case in *Të regjistruarat nga unë* and re-routes it with *Ndrysho zyrën* → the new office's Kryetar is told.
+   finds the case in the tab *Për ridrejtim (1)* (not in *Të regjistruarat nga unë*; protokoll.vl@ has no such tab) and
+   re-routes it with *Ndrysho zyrën* → the new office's Kryetar is told and *Për ridrejtim* is empty again.
+8. **Edit a user:** *Përdoruesit* → *Ndrysho* on an office user → *Zyra* can change (saved, in the audit as
+   ADMIN_CHANGE); for a Protokoll Vendor only Zyra Vendore are offered; the Kryetar of an office → "Ky përdorues është
+   Kryetar i zyrës … Caktoni fillimisht një Kryetar tjetër." An institution user's institution is shown read-only.
 6. **Roli juaj:** protokoll.vl@ on its REGISTERED case → *Regjistruesi (Protokoll Vendor – Zyra Vendore Vlorë)*;
    protokoll@ → *Regjistruesi (Protokoll Qendror)*.
 7. **Protokoll Qendror unchanged:** protokoll@ registers for any office, the office comes from the court and stays

@@ -31,6 +31,7 @@ import { SearchEmptyRow } from '../../components/SearchEmptyRow'
 import { problemMessage } from '../../lib/problem'
 import { useLiveSearch } from '../../lib/useLiveSearch'
 import { UsersCreateDialog } from './UsersCreateDialog'
+import { UsersEditDialog } from './UsersEditDialog'
 import { UsersDeactivateDialog } from './UsersDeactivateDialog'
 import { UsersRolesDialog } from './UsersRolesDialog'
 import { UsersIdentitiesDialog } from './UsersIdentitiesDialog'
@@ -90,6 +91,7 @@ export function UsersPage() {
       return next
     })
   const [rolesFor, setRolesFor] = useState<AdminUser | null>(null)
+  const [editing, setEditing] = useState<AdminUser | null>(null)
   const [identitiesFor, setIdentitiesFor] = useState<AdminUser | null>(null)
   const [deactivating, setDeactivating] = useState<AdminUser | null>(null)
 
@@ -178,6 +180,9 @@ export function UsersPage() {
                   </TableCell>
                   <TableCell>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : t.neverLoggedIn}</TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <Button size="small" onClick={() => setEditing(u)} aria-label={`${t.edit.button}: ${fullName}`}>
+                      {t.edit.button}
+                    </Button>
                     <Button size="small" onClick={() => setRolesFor(u)} aria-label={`${t.roles.manage}: ${fullName}`}>
                       {t.roles.manage}
                     </Button>
@@ -220,6 +225,7 @@ export function UsersPage() {
           <Button onClick={() => setImporting(false)}>{sq.imports.close}</Button>
         </DialogActions>
       </Dialog>
+      {editing && <UsersEditDialog user={editing} onClose={() => setEditing(null)} />}
       {rolesFor && <UsersRolesDialog user={rolesFor} onClose={() => setRolesFor(null)} />}
       {identitiesFor && <UsersIdentitiesDialog user={identitiesFor} onClose={() => setIdentitiesFor(null)} />}
       {deactivating && <UsersDeactivateDialog user={deactivating} onClose={() => setDeactivating(null)} />}

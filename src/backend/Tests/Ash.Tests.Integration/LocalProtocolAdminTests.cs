@@ -101,6 +101,52 @@ public class LocalProtocolAdminTests(MySqlFixture db) : IntegrationTest(db)
     }
 
     [Fact]
+    public async Task Editing_an_office_user_moves_the_office_audited_and_never_moves_a_Kryetar()
+    {
+        await using var seed = await Seed.CreateAsync(Db.AppConnectionString);
+        var vloreId = await seed.OfficeAsync("Zyra Vendore Vlorë", "LOCAL", $"V{seed.Suffix}");
+        var vlore = await OfficePublicIdAsync(vloreId);
+        var durres = await OfficePublicIdAsync(await seed.OfficeAsync("Zyra Vendore Durrës", "LOCAL", $"D{seed.Suffix}"));
+        await using var factory = new AshApiFactory(Db);
+        using var admin = factory.CreateClient().AsUser(Admin);
+        object Body(string email, Guid office) => new { email, firstName = "Test", lastName = "Edit", officeId = office, institutionId = (Guid?)null };
+
+        // a lawyer moves from Vlorë to Durrës: saved and audited (ADMIN_CHANGE, USER_UPDATED, old and new office)
+        var email = $"ed-{seed.Suffix}@ash.test";
+        var user = (await Json(await Create(admin, email, vlore, "STATE_LAWYER"))).GetProperty("publicId").GetGuid();
+        (await admin.PutAsJsonAsync($"{Users}/{user}", Body(email, durres), Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var userId = Convert.ToInt64(await Scalar($"SELECT id FROM users WHERE email = '{email}'"));
+        var sql = $"""
+            SELECT COUNT(*) FROM ash_audit.audit_log WHERE action = 'ADMIN_CHANGE' AND entity_type = 'USER' AND entity_id = {userId}
+               AND JSON_UNQUOTE(JSON_EXTRACT(details, '$.action')) = 'USER_UPDATED'
+               AND JSON_EXTRACT(details, '$.old.Office') = {vloreId}
+            """;
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        long count;
+        while ((count = Convert.ToInt64(await AuditScalar(sql))) == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(100, Ct);
+        }
+
+        count.ShouldBe(1L);
+
+        // the Kryetar of Vlorë is not moved (the existing block)
+        var headEmail = $"hd-{seed.Suffix}@ash.test";
+        var head = (await Json(await Create(admin, headEmail, vlore, "OFFICE_HEAD"))).GetProperty("publicId").GetGuid();
+        await Scalar($"UPDATE offices SET head_user_id = (SELECT id FROM users WHERE email = '{headEmail}') WHERE id = {vloreId}");
+        await ShouldFail(await admin.PutAsJsonAsync($"{Users}/{head}", Body(headEmail, durres), Ct), "Caktoni fillimisht një Kryetar tjetër");
+        await Scalar($"UPDATE offices SET head_user_id = NULL WHERE id = {vloreId}");
+    }
+
+    private async Task<object?> AuditScalar(string sql)
+    {
+        await using var connection = new MySqlConnection(Db.AuditConnectionString);
+        await connection.OpenAsync(Ct);
+        await using var command = new MySqlCommand(sql, connection);
+        return await command.ExecuteScalarAsync(Ct);
+    }
+
+    [Fact]
     public async Task The_users_import_reports_a_missing_or_central_office_and_both_roles_on_the_row()
     {
         await using var seed = await Seed.CreateAsync(Db.AppConnectionString);

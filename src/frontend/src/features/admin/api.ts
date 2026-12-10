@@ -7,6 +7,7 @@ import { referenceKeys } from '../reference/api'
 export type AdminUser = components['schemas']['UserResponse']
 export type AdminRole = components['schemas']['RoleResponse']
 export type CreateUserRequest = components['schemas']['CreateUserRequest']
+export type UpdateUserRequest = components['schemas']['UpdateUserRequest']
 
 /** '' | 'true' | 'false' as the URL holds it → the API's active filter. */
 const activeParam = (value: string) => (value === '' ? undefined : value === 'true')
@@ -147,6 +148,16 @@ export const useCreateUser = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: CreateUserRequest) => api.POST('/api/identity/admin/users', { body }).then(unwrap),
+    onSuccess: () => invalidateUsers(qc),
+  })
+}
+
+/** Change request 10.12.2026: edit a user — name, e-mail, and the office of an office user (audited ADMIN_CHANGE). */
+export const useUpdateUser = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateUserRequest }) =>
+      api.PUT('/api/identity/admin/users/{id}', { params: { path: { id } }, body }).then(unwrap),
     onSuccess: () => invalidateUsers(qc),
   })
 }

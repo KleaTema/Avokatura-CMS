@@ -867,6 +867,14 @@ export const sq = {
     active: 'Aktiv',
     inactive: 'Joaktiv',
     neverLoggedIn: 'Asnjëherë',
+    // change request 10.12.2026: edit a user (name, e-mail, office)
+    edit: {
+      button: 'Ndrysho',
+      title: (name: string) => `Ndrysho përdoruesin — ${name}`,
+      officeHint: 'Çështjet e regjistruara më parë e ruajnë zyrën e tyre. Ndryshimi regjistrohet në auditim.',
+      localOfficeHint: 'Protokolli Vendor zhvendoset vetëm në një Zyrë Vendore.',
+      institution: 'Institucioni (nuk ndryshohet këtu)',
+    },
     create: {
       title: 'Shto përdorues',
       email: 'Email',
@@ -1573,6 +1581,8 @@ export const sq = {
         mine: 'Çështjet e mia',
         // the Protokoll's own registrations ("Të regjistruarat nga unë", by registered_by — task 053j)
         registered: 'Çështjet e mia',
+        // change request 10.12.2026: the returned cases a Protokoll Qendror re-routes
+        reroute: 'Për ridrejtim',
         unassigned: 'Pa avokat',
         office: 'Të zyrës',
         institution: 'Të institucionit',
