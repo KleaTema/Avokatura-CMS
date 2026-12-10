@@ -110,7 +110,7 @@ public class ClosedCaseVisibilityTests(MySqlFixture db) : IntegrationTest(db)
     [InlineData("institucion@ash.local", "institution,closed")]
     [InlineData("kryetar@ash.local", "unassigned,office,supervised,closed")]
     [InlineData("monitor@ash.local", "all,closed")]
-    [InlineData("protokoll@ash.local", "registered,closed")]
+    [InlineData("protokoll@ash.local", "registered,reroute,closed")]
     public async Task Every_role_gets_Te_mbyllura_after_its_lists_with_a_count_newest_closed_first(string user, string expected)
     {
         await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
