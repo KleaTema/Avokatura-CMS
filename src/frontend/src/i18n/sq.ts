@@ -20,7 +20,8 @@ export const sq = {
   /** system roles as users read them (me.roles holds the codes) */
   roleNames: {
     ADMIN: 'Administrator',
-    PROTOCOL: 'Protokolli',
+    PROTOCOL: 'Protokoll Qendror',
+    LOCAL_PROTOCOL: 'Protokoll Vendor',
     OFFICE_HEAD: 'Kryetar i zyrës',
     STATE_LAWYER: 'Avokat Shteti (primar)',
     SECONDARY_LAWYER: 'Avokat sekondar',
