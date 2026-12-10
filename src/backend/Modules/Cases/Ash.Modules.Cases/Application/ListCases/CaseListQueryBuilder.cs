@@ -446,8 +446,10 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
             // change request 10.12.2026: plus, for a Protokoll Qendror, every case a Kryetar returned (to re-route)
             CaseListTab.Registered when user.HasPermission(CaseAccessService.ReroutePermission)
                                         && !user.HasPermission(CaseAccessService.OwnOfficeOnlyPermission) =>
-                cases.Where(c => c.RegisteredBy == userId
-                                 || (c.LifecycleStatus == Case.Registered && c.ReturnedToRegistryAt != null)),
+                // a UNION, each branch on its own index (an OR scans the table): fk_cases_reg_by, and the FK index of
+                // returned_to_registry_by (set together with _at, ck_cases_returned)
+                cases.Where(c => c.RegisteredBy == userId)
+                    .Union(cases.Where(c => c.ReturnedToRegistryBy != null && c.LifecycleStatus == Case.Registered)),
             CaseListTab.Registered => cases.Where(c => c.RegisteredBy == userId),
             // item 1a: a case the Kryetar returned to the Protokoll waits there, not in "Pa avokat"
             CaseListTab.Unassigned => cases.Where(c => c.OfficeId == officeId && c.LifecycleStatus == Case.Registered
