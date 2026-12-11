@@ -35,14 +35,19 @@ It refuses to run:
 ## What it makes
 
 - Zyra Vendore Durrës (DR) with Gjykata e Shkallës së Parë Durrës; kryetar.dr (Kryetar), avokat.dr (Avokat Shteti),
-  sekondar.dr (Avokat sekondar). TR handles the Tirana first-instance and appeal courts. kryetar@ gets STATE_LAWYER.
+  sekondar.dr (Avokat sekondar), avokat.mv (Avokat Shteti, moved to TR). TR handles the Tirana first-instance and appeal courts. kryetar@ gets STATE_LAWYER.
 - Institutions: Ministria e Financave dhe Ekonomisë (seeded), Ministria e Brendshme, Agjencia Shtetërore e Kadastrës,
   Bashkia Tiranë.
-- 14 registrations (10 TR, 4 DR) + one continuation (X/2 at Gjykata e Apelit Tiranë): 3 closed (Fituar / Humbur /
+- 17 registrations (10 TR, 7 DR) + one continuation (X/2 at Gjykata e Apelit Tiranë): 3 closed (Fituar / Humbur /
   Pjesërisht fituar; Ankimuar and Formë e prerë), 1 archived, 1 delegated, 2 without a lawyer, assistants on 2 cases,
   a jurist on 1, a past hearing left not updated ("Seanca kaloi"), PDFs and one .docx, two chats.
 - Prepared for the live demo: **E** (Tiranë, the ministry monitoring, avokat1, not delegated), **F** (Tiranë, avokat1,
   decision PDF uploaded, no decision recorded), **D** (Durrës, avokat.dr + sekondar.dr). The run ends with a table:
   label → case code → office → primary lawyer.
+
+- Change request 11.12.2026 (across offices): **XO** (Durrës) is assigned by the Kryetar i Zyrës Qendrore (kryetar@)
+  to avokat2 (Tiranë) — kryetar.dr gets "Kryetari i Zyrës Qendrore caktoi …"; **MV1**, **MV2** (Durrës) belong to
+  avokat.mv (Dorian Lika), who the admin moves Durrës → Tiranë on 16.11 — he keeps (carries) both, the cases stay
+  Durrës's.
 
 Tested by `DemoSeedTests` (counts, history on every case, bells at 0, audit chain verifies; the refusals).

@@ -36,6 +36,8 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     private const string ProtokollVl = "protokoll.vl@ash.local";
     private const string ProtokollDr = "protokoll.dr@ash.local";
     private const string KryetarVl = "kryetar.vl@ash.local";
+    // change request 11.12.2026: a Durrës lawyer moved to Tiranë, keeping (carrying) the Durrës cases
+    private const string AvokatMv = "avokat.mv@ash.local";
 
     private const string Mfe = "Ministria e Financave dhe Ekonomisë";
     private const string Mb = "Ministria e Brendshme";
@@ -54,6 +56,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     private readonly Dictionary<string, Live> _cases = new();
     private readonly List<(DateTime At, string What, Func<Task> Run)> _steps = [];
     private DateOnly _today;
+    private Guid _tr;
 
     /// <summary>A case while the seed works on it.</summary>
     private sealed class Live(string label, string office, string? primary)
@@ -127,6 +130,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
         // the offices: TR (seeded) handles the Tirana courts, DR (created when missing) the Durrës court
         var offices = (await api.Get(Admin, "/api/identity/admin/offices")).EnumerateArray().ToList();
         var tr = offices.Single(o => o.GetProperty("code").GetString() == "TR").GetProperty("publicId").GetGuid();
+        _tr = tr;
         var dr = offices.FirstOrDefault(o => o.GetProperty("code").GetString() == "DR") is { ValueKind: JsonValueKind.Object } existing
             ? existing.GetProperty("publicId").GetGuid()
             : (await api.Post(Admin, "/api/identity/admin/offices",
@@ -141,6 +145,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
         await EnsureUserAsync(KryetarDr, "Arta", "Meçe", dr, ["OFFICE_HEAD"]);
         await EnsureUserAsync(AvokatDr, "Erjon", "Kapllani", dr, ["STATE_LAWYER"]);
         await EnsureUserAsync(SekondarDr, "Sidita", "Bregu", dr, ["SECONDARY_LAWYER"]);
+        await EnsureUserAsync(AvokatMv, "Dorian", "Lika", dr, ["STATE_LAWYER"]);
         await api.Put(Admin, $"/api/identity/admin/offices/{dr}/head", new { userPublicId = await UserId(KryetarDr) });
         await EnsureUserAsync(ProtokollDr, "Blerina", "Hysa", dr, ["LOCAL_PROTOCOL"]);
 
@@ -360,12 +365,36 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
             "Kundërshtim i gjobës administrative të vendosur nga inspektorati shtetëror",
             [new("PADITES", "LEGAL", "Port Service sh.p.k.", "K72318954G"), new("I_PADITUR", "INSTITUTION", Mb)],
             claim: null, firstHearing: TiraneOn(n.AddDays(15), 11, 0));
+
+        // ---- change request 11.12.2026: across offices
+        // XO: a Durrës case the Kryetar i Zyrës Qendrore gives to a Tiranë lawyer — it stays Durrës's; kryetar.dr is told
+        Case("XO", "DR", FirstDurres, Avokat2, null, Tirane(2026, 11, 2, 9, 0), "FL-2026/D-870", "870/2026",
+            "Shpërblim dëmi nga përmbytja e banesës për shkak të mosmirëmbajtjes së kanalit kullues",
+            [new("PADITES", "NATURAL", "Fatmir Hoxha"), new("I_PADITUR", "INSTITUTION", Mb)],
+            claim: ("2200000", "ALL", null), firstHearing: TiraneOn(n.AddDays(9), 10, 30), assigner: Kryetar);
+
+        // MV1, MV2: Durrës cases of avokat.mv, who moves to Tiranë on 16.11 and carries them (still Durrës's cases;
+        // the Durrës Kryetar's workload chart shows "+2 në zyra të tjera" under Tiranë's)
+        Case("MV1", "DR", FirstDurres, AvokatMv, null, Tirane(2026, 9, 1, 10, 0), "FL-2026/D-590", "590/2026",
+            "Detyrim pagese për qiranë e ambienteve të zyrës së gjendjes civile",
+            [new("PADITES", "LEGAL", "Pronat Bregdetare sh.p.k.", "L62418795H"), new("I_PADITUR", "INSTITUTION", Mb)],
+            claim: ("840000", "ALL", null), firstHearing: TiraneOn(n.AddDays(6), 9, 30));
+        Case("MV2", "DR", FirstDurres, AvokatMv, null, Tirane(2026, 10, 5, 11, 0), "FL-2026/D-731", "731/2026",
+            "Kundërshtim i vendimit për prishjen e objektit pa leje në Plazh, Durrës",
+            [new("PADITES", "NATURAL", "Luan Mema"), new("I_PADITUR", "INSTITUTION", Mfe)],
+            claim: null, firstHearing: TiraneOn(n.AddDays(12), 11, 0));
+        _steps.Add((Tirane(2026, 11, 16, 9, 0), "avokat.mv: lëvizje Durrës → Tiranë (mban çështjet)", async () =>
+        {
+            var user = await AdminUserAsync(AvokatMv);
+            await api.Put(Admin, $"/api/identity/admin/users/{user.GetProperty("publicId").GetGuid()}",
+                new { email = AvokatMv, firstName = "Dorian", lastName = "Lika", officeId = _tr, institutionId = (Guid?)null });
+        }));
     }
 
     /// <summary>The Protokoll registers it; the office's Kryetar assigns it the next morning; the primary enters the claim.</summary>
     private void Case(string label, string office, string court, string? primary, string? secondary, DateTime registeredAt,
         string summons, string act, string objectText, Party[] parties, (string? Amount, string? Currency, string? Area)? claim,
-        DateTime firstHearing, string level = "FIRST_INSTANCE")
+        DateTime firstHearing, string level = "FIRST_INSTANCE", string? assigner = null)
     {
         var live = new Live(label, office, primary);
         _cases[label] = live;
@@ -398,7 +427,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
             return;
         }
 
-        var head = office == "DR" ? KryetarDr : Kryetar;
+        var head = assigner ?? (office == "DR" ? KryetarDr : Kryetar);
         _steps.Add((registeredAt.AddDays(1).Date.AddHours(8).AddMinutes(30), $"{label}: caktim avokati", async () =>
             await api.Post(head, $"/api/cases/{live.Id}/assignment", new
             {
@@ -615,7 +644,7 @@ public sealed class DemoSeeder(DemoApi api, DemoClock clock, Func<Task> scanDocu
     private async Task MarkAllReadAsync()
     {
         foreach (var user in new[] { Admin, Protokoll, Kryetar, Avokat1, Avokat2, Sekondar, Ndihmes, Institucion, JuristUser, Delegim,
-                     KryetarDr, AvokatDr, SekondarDr, ProtokollDr, ProtokollVl, KryetarVl, "monitor@ash.local" })
+                     KryetarDr, AvokatDr, SekondarDr, AvokatMv, ProtokollDr, ProtokollVl, KryetarVl, "monitor@ash.local" })
         {
             await api.Post(user, "/api/notifications/read-all");
         }

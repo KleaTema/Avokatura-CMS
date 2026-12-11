@@ -94,6 +94,30 @@ connection, and the API refuses its case chat (no `chat.case`, not a participant
 | Protokolli (Qendror, Vendor) | None. |
 | Institucioni, Juristi, Institucioni me delegim | EVERY case of the institution (a party or linked; a ministry also covers its direct agencies), whatever the lawyer (decision P6). |
 
+## Kryetar i Zyrës Qendrore and cross-office assignments (change request 11.12.2026, script 040)
+The **Kryetar i Zyrës Qendrore** is derived, never stored: an `OFFICE_HEAD` who is the RECORDED head
+(`offices.head_user_id`) of a CENTRAL office (`CentralHead.Is` → `ICurrentUser.IsCentralHead`). A replaced head loses
+it at once (the cached access is cleared after commit when an office's head or type changes, or a head is moved). The
+admin users page shows "Kryetar i Zyrës Qendrore"; on a case the role chip is `CENTRAL_HEAD`.
+
+| | Kryetar i Zyrës Qendrore | Kryetar of a local office |
+|---|---|---|
+| Sees, searches, acts as head on | every case (default tabs: the own office's, plus "Të gjitha" with the office filter) | the own office's cases + own assignments |
+| Agenda | any office (the own one by default) | the own office |
+| Lawyer picker (assign, transfer) | every State Lawyer, with their office | the own office's |
+| An assignment of a lawyer of ANOTHER office | assigns, transfers, revokes | no "Transfero"; "Anulo caktimin" for that position → 403 `assignment.central_only` ("Ky caktim ndërzyrash menaxhohet nga Kryetari i Zyrës Qendrore."); the own lawyers stay revocable |
+| Return to registry / re-route | everywhere | the own office's cases |
+| Reports and statistics | all | ONLY the own office's cases |
+| Told | — | CROSS_OFFICE_ASSIGNED when the central head places a lawyer of another office on an own case |
+
+- **An assignment never changes `cases.office_id`.** Assistants come from the PRIMARY lawyer's office.
+- **Moving a user** (admin): every assignment and its access stays, the cases keep their office; the edit dialog warns
+  ("Përdoruesi mban N caktime aktive…") and the audit records `CarriedAssignments`. The old office's Kryetar no longer
+  manages the moved lawyer's positions (central only); the new office's Kryetar does not see the carried cases (404).
+- **Workload** ("Ngarkesa e avokatëve"): each bar = the office's own cases; "+N në zyra të tjera" opens the carried
+  cases (code, owning office, court, role — no link), for the head of the lawyer's office only.
+- **Supervision ("Mbikëqyrja") is removed** (script 040; the system was not live).
+
 ## Protokoll Qendror and Protokoll Vendor (change request 10.12.2026, script 039)
 Two roles, a user holds at most one of them (refused on create, grant, update and the users import).
 

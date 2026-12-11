@@ -1192,3 +1192,27 @@ Vendore Durrës). protokoll@ stays Protokoll Qendror.
    protokoll@ → *Regjistruesi (Protokoll Qendror)*.
 7. **Protokoll Qendror unchanged:** protokoll@ registers for any office, the office comes from the court and stays
    editable (audited).
+
+## Change request 11.12.2026 — cross-office assignment (Kryetar i Zyrës Qendrore)
+**Setup:** run the migrator (script 040) and the demo seed. kryetar@ is the Kryetar i Zyrës Qendrore (TR, CENTRAL);
+kryetar.dr@ the Durrës Kryetar; case **XO** (Durrës) has avokat2 (Tiranë) as primary; **MV1**, **MV2** (Durrës) belong to
+avokat.mv@, moved Durrës → Tiranë.
+
+**Steps:**
+1. **Admin → Përdoruesit:** kryetar@ shows "Kryetar i Zyrës Qendrore"; kryetar.dr@ does not. Make another user head of
+   TR → kryetar@ loses it on the next request (a Durrës case → 404). Restore.
+2. **kryetar@:** *Çështjet* — own tabs plus "Të gjitha" with the "Zyra" filter; the header search finds XO; the case
+   page of a Durrës case opens with the chip "Kryetar i Zyrës Qendrore". The lawyer picker lists every State Lawyer with
+   the office under the name. Assign a Tiranë lawyer to "DR-PA-AVOKAT" → the case stays Durrës's.
+3. **kryetar.dr@:** the bell shows "Kryetari i Zyrës Qendrore caktoi … (Zyra Qendrore Tiranë) në çështjen …" (XO and the
+   step above). On XO: no "Transfero"; the team card explains "Ky caktim ndërzyrash menaxhohet nga Kryetari i Zyrës
+   Qendrore." Only the own office's lawyers in the picker.
+4. **Moving a user:** Admin → edit a lawyer with cases → change the office → the warning "Përdoruesi mban N caktime
+   aktive…"; after saving the lawyer still opens the cases; the new office's Kryetar gets 404 on them.
+5. **Workload:** kryetar.dr@ *Dashboard* → "Ngarkesa e avokatëve": bars = Durrës's own cases; kryetar@ sees
+   avokat.mv's bar with "+2 në zyra të tjera" → the dialog lists MV1, MV2 (code, Durrës, court, role) with no link.
+6. **Statistics and reports:** kryetar.dr@ — only Durrës's cases (XO included, whatever the lawyer); filter by avokat2 →
+   XO only; the office filter fixed (another → 403). kryetar@ — every office; filter by avokat2 → all of avokat2's cases.
+   Every drill-down row opens.
+7. **Supervision is gone:** no "Mbikëqyrja" menu for the Monitor, no "Në mbikëqyrje" tab; `/supervision` → not found.
+   An old notification or history event of an unknown type shows "Njoftim" / "Ngjarje e regjistruar".

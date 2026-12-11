@@ -57,11 +57,11 @@ public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTes
             configureServices: services => DemoSeedServices.Configure(services, clock));
         var result = await DemoSeedProgram.SeedAsync(factory, clock, TextWriter.Null);
 
-        // 14 first registrations (10 TR, 4 DR) + the continued X/2
-        result.Cases.Count.ShouldBe(15);
-        (await Count("FROM ash_core.cases")).ShouldBe(15L);
+        // 17 first registrations (10 TR, 7 DR) + the continued X/2
+        result.Cases.Count.ShouldBe(18);
+        (await Count("FROM ash_core.cases")).ShouldBe(18L);
         (await Count("FROM ash_core.cases c JOIN ash_core.offices o ON o.id = c.office_id WHERE o.code = 'TR'")).ShouldBe(11L);
-        (await Count("FROM ash_core.cases c JOIN ash_core.offices o ON o.id = c.office_id WHERE o.code = 'DR'")).ShouldBe(4L);
+        (await Count("FROM ash_core.cases c JOIN ash_core.offices o ON o.id = c.office_id WHERE o.code = 'DR'")).ShouldBe(7L);
         // change request 10.12.2026: the two Protokoll Vendor users, each in its LOCAL office; protokoll@ stays central
         foreach (var (email, office) in new[] { ("protokoll.vl@ash.local", "VL"), ("protokoll.dr@ash.local", "DR") })
         {
@@ -109,6 +109,21 @@ public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTes
         byLabel["D"].Office.ShouldBe("DR");
         byLabel["X/2"].Code.ShouldEndWith("/2");
         DemoSeedTable.Render(result).ShouldContain(byLabel["DELEGATED"].Code);
+
+        // change request 11.12.2026: XO — a Durrës case the central head gave to a Tiranë lawyer; kryetar.dr was told
+        byLabel["XO"].Office.ShouldBe("DR");
+        byLabel["XO"].Primary.ShouldBe("avokat2@ash.local");
+        (await Count("""
+            FROM ash_core.notifications n JOIN ash_core.users u ON u.id = n.user_id
+             WHERE n.notification_type = 'CROSS_OFFICE_ASSIGNED' AND u.email = 'kryetar.dr@ash.local'
+            """)).ShouldBe(1L);
+        // avokat.mv moved Durrës → Tiranë and carries the two Durrës cases (the cases keep their office)
+        (await Count("""
+            FROM ash_core.case_assignments a JOIN ash_core.users u ON u.id = a.user_id JOIN ash_core.offices uo ON uo.id = u.office_id
+              JOIN ash_core.cases c ON c.id = a.case_id JOIN ash_core.offices co ON co.id = c.office_id
+             WHERE u.email = 'avokat.mv@ash.local' AND uo.code = 'TR' AND co.code = 'DR'
+               AND a.case_role = 'PRIMARY_LAWYER' AND a.ended_at IS NULL
+            """)).ShouldBe(2L);
 
         // the audit chain: the digests of every day, then verify = ok
         await using (var scope = factory.Services.CreateAsyncScope())
