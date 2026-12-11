@@ -82,7 +82,8 @@ internal sealed class GetCaseHandler(
             await LevelsAsync(c, ct),
             permissions.Order(StringComparer.Ordinal).ToList(),
             await ReturnedAsync(c, ct),
-            await access.GetMyRolesAsync(caseId, ct));
+            await access.GetMyRolesAsync(caseId, ct),
+            await access.GetCentrallyManagedRolesAsync(caseId, ct));
 
         audit.Record(AuditActions.CaseView, "CASE", caseId, caseId);
         return response;

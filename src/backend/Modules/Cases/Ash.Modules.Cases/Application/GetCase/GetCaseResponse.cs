@@ -21,7 +21,12 @@ public sealed record GetCaseResponse(
     /// <summary>Feedback 26.11.2026 item 1a: the office Kryetar returned the case to the Protokoll (null otherwise).</summary>
     ReturnedToRegistryView? ReturnedToRegistry,
     /// <summary>Feedback 26.11.2026 item 6: "Roli juaj" — CaseRoleCodes, case roles first (CaseAccessService.GetMyRolesAsync).</summary>
-    IReadOnlyList<string> MyRoles);
+    IReadOnlyList<string> MyRoles,
+    /// <summary>
+    /// Change request 11.12.2026: the positions (PRIMARY_LAWYER / SECONDARY_LAWYER) the user, a local Kryetar, may not
+    /// manage — a lawyer of another office, managed by the Kryetar i Zyrës Qendrore only.
+    /// </summary>
+    IReadOnlyList<string> CentrallyManagedRoles);
 
 /// <summary>When and by whom the case was returned to the Protokoll, with the reason; the office it was in.</summary>
 public sealed record ReturnedToRegistryView(DateTime At, string ByName, string Reason, string OfficeName);

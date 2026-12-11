@@ -3568,6 +3568,7 @@ export interface components {
             permissions: string[];
             returnedToRegistry: null | components["schemas"]["ReturnedToRegistryView"];
             myRoles: string[];
+            centrallyManagedRoles: string[];
         };
         GetMeResponse: {
             /** Format: uuid */

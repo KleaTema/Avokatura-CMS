@@ -1,3 +1,4 @@
+using Ash.Modules.Identity;
 using Ash.Infrastructure;
 using Ash.Modules.Cases;
 using Ash.Modules.Cases.Contracts;
@@ -27,6 +28,7 @@ public sealed class CaseAccessFixture(string connectionString) : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddAshInfrastructure(connectionString);
         services.AddReferenceModule(new ConfigurationBuilder().Build()); // the state rules read is_delegation
+        services.AddIdentityModule(new ConfigurationBuilder().Build());
         services.AddCasesModule(new ConfigurationBuilder().Build());
         services.AddScoped<TestCurrentUser>();
         services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<TestCurrentUser>());

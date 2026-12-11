@@ -402,6 +402,7 @@ public class RegisterCaseTests(MySqlFixture db) : IntegrationTest(db)
             Ash.Infrastructure.InfrastructureServiceCollectionExtensions.AddAshInfrastructure(services, Db.AppConnectionString);
             // CaseAccessService reads is_delegation through IReferenceData (state rules, task 029)
             Ash.Modules.Reference.ReferenceModule.AddReferenceModule(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+            Ash.Modules.Identity.IdentityModule.AddIdentityModule(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             Ash.Modules.Cases.CasesModule.AddCasesModule(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             services.AddScoped<Ash.Modules.Documents.Contracts.IDocumentService, NoDocumentService>();
             services.AddScoped<ICurrentUser>(_ => new FixedCurrentUser(userId, officeId));

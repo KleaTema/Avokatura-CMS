@@ -1109,6 +1109,8 @@ export const sq = {
       reasonTooLong: 'Arsyeja mund të ketë deri në 500 karaktere.',
       revoke: 'Anulo caktimin',
       revokeLabel: (name: string) => `Anulo caktimin e ${name}`,
+      /** Change request 11.12.2026: a local Kryetar on a lawyer of another office. */
+      centralOnly: 'Avokati nga një zyrë tjetër menaxhohet vetëm nga Kryetari i Zyrës Qendrore.',
       revokeTitle: 'Anulo caktimin',
       revokePrimaryExplain: (name: string) =>
         `${name} nuk do të jetë më avokat primar. Çështja kthehet te "Pa avokat"; avokati sekondar dhe ndihmësit mbeten deri në caktimin e avokatit të ri primar.`,

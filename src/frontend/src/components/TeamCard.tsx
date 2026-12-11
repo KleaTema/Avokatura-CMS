@@ -37,10 +37,14 @@ export function TeamCard({ detail }: { detail: CaseDetail }) {
   const canManageAssistants = detail.permissions.includes('assistant.manage')
   // feedback 26.11.2026 item 1: the Kryetar undoes the primary's / the secondary's assignment, with a reason
   const canRevoke = detail.permissions.includes('assignment.revoke')
+  // change request 11.12.2026: a lawyer of another office — only the Kryetar i Zyrës Qendrore manages it
+  const centrallyManaged = detail.centrallyManagedRoles
   const [revoking, setRevoking] = useState<CaseTeamMember | null>(null)
   const actionFor = (m: CaseTeamMember) =>
     (canManageAssistants && m.role === 'LEGAL_ASSISTANT') ||
-    (canRevoke && (m.role === 'PRIMARY_LAWYER' || m.role === 'SECONDARY_LAWYER'))
+    (canRevoke &&
+      (m.role === 'PRIMARY_LAWYER' || m.role === 'SECONDARY_LAWYER') &&
+      !centrallyManaged.includes(m.role))
 
   return (
     <>
@@ -117,6 +121,11 @@ export function TeamCard({ detail }: { detail: CaseDetail }) {
               </Fragment>
             ))}
           </Stack>
+        )}
+        {centrallyManaged.length > 0 && (
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+            {sq.cases.undo.centralOnly}
+          </Typography>
         )}
       </SectionCard>
 

@@ -40,6 +40,13 @@ public interface ICaseAccessService
     Task<IReadOnlyList<string>> GetMyRolesAsync(long caseId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Change request 11.12.2026: the current lawyer positions (PRIMARY_LAWYER / SECONDARY_LAWYER) the user, as a LOCAL
+    /// Kryetar, may NOT manage because the lawyer belongs to another office — only the Kryetar i Zyrës Qendrore does.
+    /// Empty for anyone else.
+    /// </summary>
+    Task<IReadOnlyList<string>> GetCentrallyManagedRolesAsync(long caseId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Dossier-wide documents (no level, task 034): true when the user can view ANY level of the dossier. A document of
     /// a level follows that level (Documents' DocumentAccess, task 053f) — since client decision D2 a later level opens
     /// every earlier one completely (the appeal lawyer reads the first-instance file), never backwards.

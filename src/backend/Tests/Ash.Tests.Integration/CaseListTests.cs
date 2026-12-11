@@ -781,6 +781,7 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
         services.AddAshInfrastructure(Db.AppConnectionString);
         // CaseAccessService reads is_delegation through IReferenceData (state rules, task 029)
         services.AddReferenceModule(new ConfigurationBuilder().Build());
+        services.AddIdentityModule(new ConfigurationBuilder().Build());
         services.AddCasesModule(new ConfigurationBuilder().Build());
         services.AddScoped<Ash.Modules.Documents.Contracts.IDocumentService, NoDocumentService>();
         var currentUser = await LoadUser(user);
@@ -833,6 +834,7 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
         var services = new ServiceCollection();
         services.AddAshInfrastructure(Db.AppConnectionString);
         services.AddReferenceModule(new ConfigurationBuilder().Build());
+        services.AddIdentityModule(new ConfigurationBuilder().Build());
         services.AddCasesModule(new ConfigurationBuilder().Build());
         services.AddScoped<Ash.Modules.Documents.Contracts.IDocumentService, NoDocumentService>();
         var currentUser = await LoadUser(user);
@@ -876,6 +878,7 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
         var services = new ServiceCollection();
         services.AddAshInfrastructure(Db.AppConnectionString);
         services.AddReferenceModule(new ConfigurationBuilder().Build());
+        services.AddIdentityModule(new ConfigurationBuilder().Build());
         services.AddCasesModule(new ConfigurationBuilder().Build());
         services.AddScoped<Ash.Modules.Documents.Contracts.IDocumentService, NoDocumentService>();
         var currentUser = await LoadUser("monitor@ash.local");
@@ -925,6 +928,7 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
         var services = new ServiceCollection();
         services.AddAshInfrastructure(Db.AppConnectionString);
         services.AddReferenceModule(new ConfigurationBuilder().Build());
+        services.AddIdentityModule(new ConfigurationBuilder().Build());
         services.AddCasesModule(new ConfigurationBuilder().Build());
         services.AddScoped<Ash.Modules.Documents.Contracts.IDocumentService, NoDocumentService>();
         var currentUser = await LoadUser(email);

@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Ash.Modules.Cases.Infrastructure.Access;
 
 /// <summary>Scoped: one query per (user, case) per request, then answered from memory.</summary>
-public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IReferenceData reference, IDocumentService documents) : ICaseAccessService
+public sealed class CaseAccessService(
+    CasesDbContext db, ICurrentUser user, IReferenceData reference, IDocumentService documents, Identity.Contracts.IUserDirectory users)
+    : ICaseAccessService
 {
     private readonly Dictionary<(long UserId, long CaseId), Task<CaseAccess>> _cache = [];
 
@@ -43,6 +45,15 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
 
     public async Task<IReadOnlySet<string>> GetEffectivePermissionsAsync(long caseId, CancellationToken cancellationToken = default) =>
         (await GetAsync(caseId, cancellationToken)).Permissions;
+
+    public async Task<IReadOnlyList<string>> GetCentrallyManagedRolesAsync(long caseId, CancellationToken cancellationToken = default) =>
+        (await GetAsync(caseId, cancellationToken)).CentrallyManaged;
+
+    /// <summary>
+    /// "Kryetar i Zyrës Qendrore" message (change request 11.12.2026): a local Kryetar acting on an assignment of a
+    /// lawyer of another office.
+    /// </summary>
+    public const string CentralOnlyMessage = "Ky caktim ndërzyrash menaxhohet nga Kryetari i Zyrës Qendrore.";
 
     public async Task<bool> IsDossierArchivedAsync(long caseId, CancellationToken cancellationToken = default) =>
         (await GetAsync(caseId, cancellationToken)).Archived;
@@ -287,9 +298,10 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
 
         var effective = Effective(rows.Select(r => r.Permission), first.OfficeId, first.LifecycleStatus, institutionLinked, supervised,
             first.RegisteredBy == userId);
+        IReadOnlyList<string> centrallyManaged = [];
         if (first.LifecycleStatus != Case.Closed)
         {
-            await AddUndoActionsAsync(effective, id, first.OfficeId, first.LifecycleStatus, first.RegisteredBy == userId,
+            centrallyManaged = await AddUndoActionsAsync(effective, id, first.OfficeId, first.LifecycleStatus, first.RegisteredBy == userId,
                 first.ReturnedToRegistryAt is not null, supervised, cancellationToken);
         }
 
@@ -297,7 +309,7 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
         var archivable = effective.Contains(CloseFinalPermission) && first.LifecycleStatus == Case.Closed
             && await ArchiveRule.IsArchivableAsync(db, documents, await db.Cases.AsNoTracking().SingleAsync(c => c.Id == id, cancellationToken), cancellationToken);
         ApplyStateRules(effective, first.LifecycleStatus, delegatedCategory, archivable);
-        return new CaseAccess(true, effective);
+        return new CaseAccess(true, effective, CentrallyManagedRoles: centrallyManaged);
     }
 
     /// <summary>Feedback 26.11.2026 item 1: the Kryetar of the case's office undoes a lawyer's assignment ("Anulo caktimin").</summary>
@@ -344,7 +356,8 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
     ///   returned — whoever registered it (change request 10.12.2026);
     /// - delegation.return: "Institucioni me delegim" of the institution the ACTIVE case is delegated to.
     /// </summary>
-    private async Task AddUndoActionsAsync(
+    /// <returns>The positions locked for a local Kryetar (<see cref="GetCentrallyManagedRolesAsync"/>).</returns>
+    private async Task<IReadOnlyList<string>> AddUndoActionsAsync(
         HashSet<string> effective, ulong caseId, ushort officeId, string status, bool registeredByUser, bool returned,
         bool supervised, CancellationToken ct)
     {
@@ -358,9 +371,24 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
             effective.Add(ReturnAssignmentPermission);
         }
 
-        var hasLawyer = team.Any(a => a.CaseRole is CaseAssignmentRow.PrimaryLawyer or CaseAssignmentRow.SecondaryLawyer);
-        if ((user.OfficeId == officeId || supervised || user.IsCentralHead) && hasLawyer
-            && (user.HasPermission(AssignLawyerPermission) || user.HasPermission(TransferPermission)))
+        var lawyers = team.Where(a => a.CaseRole is CaseAssignmentRow.PrimaryLawyer or CaseAssignmentRow.SecondaryLawyer).ToList();
+        // change request 11.12.2026: a local Kryetar manages an assignment only when the lawyer belongs to the own
+        // office; a lawyer of another office is managed only by the Kryetar i Zyrës Qendrore — no transfer then, and no
+        // revoking of that position (the handler refuses it too)
+        List<string> locked = [];
+        var head = user.HasPermission(AssignLawyerPermission) || user.HasPermission(TransferPermission);
+        if (head && !user.IsCentralHead && lawyers.Count > 0)
+        {
+            var offices = await users.GetOfficeIdsAsync(lawyers.Select(a => (long)a.UserId).ToList(), ct);
+            locked = lawyers.Where(a => !offices.TryGetValue(a.UserId, out var office) || office != user.OfficeId)
+                .Select(a => a.CaseRole).Distinct().ToList();
+            if (locked.Count > 0)
+            {
+                effective.Remove(TransferPermission);
+            }
+        }
+
+        if ((user.OfficeId == officeId || supervised || user.IsCentralHead) && lawyers.Any(a => !locked.Contains(a.CaseRole)) && head)
         {
             effective.Add(RevokeAssignmentPermission);
         }
@@ -389,6 +417,8 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
         {
             effective.Add(ReturnDelegationPermission);
         }
+
+        return locked;
     }
 
     public const string AssignLawyerPermission = "case.assign_lawyer";
@@ -519,8 +549,12 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
     public async Task<bool> IsReadOnlyEarlierLevelAsync(long caseId, CancellationToken cancellationToken = default) =>
         (await GetAsync(caseId, cancellationToken)).ReadOnlyEarlierLevel;
 
-    private sealed record CaseAccess(bool CanView, IReadOnlySet<string> Permissions, bool Archived = false, bool ReadOnlyEarlierLevel = false)
+    private sealed record CaseAccess(
+        bool CanView, IReadOnlySet<string> Permissions, bool Archived = false, bool ReadOnlyEarlierLevel = false,
+        IReadOnlyList<string>? CentrallyManagedRoles = null)
     {
+        public IReadOnlyList<string> CentrallyManaged => CentrallyManagedRoles ?? [];
+
         public static CaseAccess None { get; } = new(false, new HashSet<string>());
     }
 }

@@ -1,3 +1,4 @@
+using Ash.Modules.Identity;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -296,6 +297,7 @@ public class AgendaTests(MySqlFixture db) : IntegrationTest(db)
         var services = new ServiceCollection();
         services.AddAshInfrastructure(Db.AppConnectionString);
         services.AddReferenceModule(new ConfigurationBuilder().Build());
+        services.AddIdentityModule(new ConfigurationBuilder().Build());
         services.AddCasesModule(new ConfigurationBuilder().Build());
         services.AddScoped<Ash.Modules.Documents.Contracts.IDocumentService, NoDocumentService>();
         var currentUser = await LoadUser(email);

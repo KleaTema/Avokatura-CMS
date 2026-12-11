@@ -86,7 +86,7 @@ internal static class UndoRules
 /// </summary>
 internal sealed class RevokeLawyerHandler(
     CasesDbContext db, CaseDataGate gate, IUserDirectory users, IHistoryWriter history, IAuditLog audit,
-    IEventPublisher events, ICurrentUser user, IClock clock)
+    IEventPublisher events, ICurrentUser user, IClock clock, ICaseAccessService access)
 {
     public async Task<Result<UndoResponse>> Handle(Guid casePublicId, string caseRole, UndoRequest req, CancellationToken ct)
     {
@@ -106,6 +106,12 @@ internal sealed class RevokeLawyerHandler(
         if (row is null)
         {
             return UndoRules.NoAssignment();
+        }
+
+        // change request 11.12.2026: a lawyer of another office — only the Kryetar i Zyrës Qendrore revokes
+        if ((await access.GetCentrallyManagedRolesAsync((long)c.Id, ct)).Contains(caseRole))
+        {
+            return Error.Forbidden("assignment.central_only", CaseAccessService.CentralOnlyMessage);
         }
 
         var reason = req.Reason!.Trim();
