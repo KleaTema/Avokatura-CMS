@@ -43,6 +43,7 @@ internal sealed class NotificationFilterSource(NotificationsDbContext db, ICurre
         ["HANDOFF_WITHDRAWN"] = "Përcjellja e çështjes u anulua",
         ["ASSIGNMENT_REVOKED"] = "Caktimi u anulua",
         ["ASSIGNMENT_RETURNED"] = "Çështja u kthye",
+        ["CROSS_OFFICE_ASSIGNED"] = "Caktim ndërzyrash",
     };
 
     public async Task<IReadOnlyList<TableFilter>> DescribeAsync(IReadOnlyDictionary<string, string> context, CancellationToken ct)

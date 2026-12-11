@@ -42,6 +42,11 @@ public static class NotificationTexts
         Message(NotificationTypes.CaseRerouted, c, "Çështja u ridrejtua",
             $"Çështja {Case(c)} u ridrejtua nga {actorName} te {office}.", Tabs.Data);
 
+    /// <summary>Change request 11.12.2026: "Kryetari i Zyrës Qendrore caktoi {avokati} ({zyra e avokatit}) në çështjen {kodi}".</summary>
+    public static NotificationMessage CrossOfficeAssigned(CaseSummary c, string lawyer, string lawyerOffice) =>
+        Message(NotificationTypes.CrossOfficeAssigned, c, "Caktim ndërzyrash",
+            $"Kryetari i Zyrës Qendrore caktoi {lawyer} ({lawyerOffice}) në çështjen {c.CaseCode}.", Tabs.Data);
+
     public static NotificationMessage LawyerAssigned(CaseSummary c, string role) =>
         Message(NotificationTypes.LawyerAssigned, c, "Ju u caktuat në një çështje",
             $"U caktuat {role} në çështjen {Case(c)}.", Tabs.Data);

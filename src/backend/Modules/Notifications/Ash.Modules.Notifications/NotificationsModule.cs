@@ -52,6 +52,7 @@ public static class NotificationsModule
 		services.AddScoped<IEventHandler<CaseClosed>>(sp => sp.GetRequiredService<CaseEventNotifications>());
 		services.AddScoped<IEventHandler<AssignmentUndone>>(sp => sp.GetRequiredService<CaseEventNotifications>());
 		services.AddScoped<IEventHandler<CaseOfficeChanged>>(sp => sp.GetRequiredService<CaseEventNotifications>());
+		services.AddScoped<IEventHandler<CrossOfficeAssigned>>(sp => sp.GetRequiredService<CaseEventNotifications>());
 
 
 		services.AddScoped<DocumentEventNotifications>();

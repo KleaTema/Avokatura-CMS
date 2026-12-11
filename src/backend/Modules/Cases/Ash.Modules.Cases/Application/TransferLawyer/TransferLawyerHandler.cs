@@ -34,6 +34,7 @@ internal sealed class TransferLawyerHandler(
     IAuditLog audit,
     IEventPublisher events,
     ICurrentUser user,
+    IOfficeDirectory offices,
     IClock clock)
 {
     public const string TransferPermission = "case.transfer";
@@ -268,6 +269,9 @@ internal sealed class TransferLawyerHandler(
 
         await events.PublishAsync(new LawyerTransferred(c.PublicId, currentPrimary.PublicId, finalPrimary.PublicId,
             currentSecondary?.PublicId, finalSecondary?.PublicId), ct);
+        // only the lawyers newly placed by this transfer (a kept secondary was told when placed)
+        await CrossOfficeNotice.PublishAsync(user, offices, events, c.PublicId, c.OfficeId,
+            [newPrimary, secondaryChanged ? setSecondary : null], ct);
 
         return new TransferLawyerResponse(c.PublicId, new LawyerRef(finalPrimary.PublicId, finalPrimary.Name),
             finalSecondary is null ? null : new LawyerRef(finalSecondary.PublicId, finalSecondary.Name), c.RowVersion);

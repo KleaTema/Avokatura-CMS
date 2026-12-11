@@ -31,7 +31,8 @@ internal sealed class CaseEventNotifications(
     IEventHandler<PreviousLevelNotClosed>,
     IEventHandler<CaseClosed>,
     IEventHandler<AssignmentUndone>,
-    IEventHandler<CaseOfficeChanged>
+    IEventHandler<CaseOfficeChanged>,
+    IEventHandler<CrossOfficeAssigned>
 {
     /// <summary>
     /// Feedback 26.11.2026 item 1: the counterpart the Cases module chose — on an undo the assignee ("Kryetari anuloi
@@ -57,6 +58,19 @@ internal sealed class CaseEventNotifications(
             {
                 await sender.SendAsync(NotificationTexts.CaseRerouted(c, actor, office),
                     NotificationRecipients.Of(told.Select(x => (Guid?)x).ToArray()), ct);
+            }
+        }
+    }
+
+    /// <summary>Change request 11.12.2026: the owning office's Kryetar, one notification per lawyer of another office.</summary>
+    public async Task HandleAsync(CrossOfficeAssigned e, CancellationToken ct = default)
+    {
+        if (await CaseAsync(e.CasePublicId, ct) is { } c)
+        {
+            foreach (var lawyer in e.Lawyers)
+            {
+                await sender.SendAsync(NotificationTexts.CrossOfficeAssigned(c, lawyer.Name, lawyer.OfficeName),
+                    NotificationRecipients.Of(e.OwningHeadUserPublicId), ct);
             }
         }
     }

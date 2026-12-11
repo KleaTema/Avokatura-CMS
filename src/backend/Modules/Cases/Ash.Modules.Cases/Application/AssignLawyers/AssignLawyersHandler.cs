@@ -27,6 +27,7 @@ internal sealed class AssignLawyersHandler(
     IAuditLog audit,
     IEventPublisher events,
     ICurrentUser user,
+    IOfficeDirectory offices,
     IClock clock)
 {
     public const string SetPriorityPermission = "case.set_priority_any";
@@ -195,6 +196,7 @@ internal sealed class AssignLawyersHandler(
 
         await events.PublishAsync(new LawyerAssigned(c.PublicId, primary.PublicId, secondary?.PublicId,
             await LinkedInstitutionsAsync(c.Id, ct)), ct);
+        await CrossOfficeNotice.PublishAsync(user, offices, events, c.PublicId, c.OfficeId, [primary, secondary], ct);
 
         return new AssignLawyersResponse(c.PublicId, c.LifecycleStatus, c.Priority, now, c.RowVersion);
     }

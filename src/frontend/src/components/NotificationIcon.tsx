@@ -22,6 +22,7 @@ const icons: Record<string, LucideIcon> = {
   CASE_REGISTERED: FilePlus,
   LAWYER_ASSIGNED: UserCheck,
   INSTITUTION_CASE_ASSIGNED: UserCheck,
+  CROSS_OFFICE_ASSIGNED: ArrowLeftRight,
   LAWYER_REMOVED: ArrowLeftRight,
   ASSISTANT_ASSIGNED: Users,
   ASSISTANT_REMOVED: UserMinus,

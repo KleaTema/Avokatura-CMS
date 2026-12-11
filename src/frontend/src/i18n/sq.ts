@@ -809,6 +809,7 @@ export const sq = {
       ASSIGNMENT_REVOKED: 'Caktimi u anulua',
       ASSIGNMENT_RETURNED: 'Çështja u kthye',
       CASE_REROUTED: 'Çështja u ridrejtua',
+      CROSS_OFFICE_ASSIGNED: 'Caktim ndërzyrash nga Kryetari i Zyrës Qendrore',
     } as Record<string, string>,
   },
   /** relative times in feeds ("2 orë më parë"), the exact time in a tooltip (lib/dates formatRelative) */

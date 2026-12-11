@@ -72,9 +72,12 @@ public static class NotificationTypes
     /// <summary>Change request 10.12.2026: a returned case was re-routed to another office (to its registrar and the returning Kryetar).</summary>
     public const string CaseRerouted = "CASE_REROUTED";
 
+    /// <summary>Change request 11.12.2026: the central Kryetar assigned a lawyer of another office (to the owning office's Kryetar).</summary>
+    public const string CrossOfficeAssigned = "CROSS_OFFICE_ASSIGNED";
+
     public static readonly IReadOnlyList<string> All =
     [
-        CaseRerouted,
+        CaseRerouted, CrossOfficeAssigned,
         CaseHandedOff, HandoffWithdrawn, AssignmentRevoked, AssignmentReturned,
         CaseRegistered, LawyerAssigned, LawyerRemoved, InstitutionCaseAssigned, AssistantAssigned, AssistantRemoved,
         JuristAssigned, JuristReplaced, InstitutionLinked, CaseDelegated, CaseUndelegated, PreviousLevelNotClosed,
