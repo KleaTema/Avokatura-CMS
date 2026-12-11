@@ -1,3 +1,4 @@
+import { notificationTitle } from '../lib/typeLabels'
 import { Alert, Box, Button, Link, TableCell, TableRow, Tooltip, Typography } from '@mui/material'
 import { CheckCheck } from 'lucide-react'
 import { useNotificationsState } from '../app/notificationsContext'
@@ -112,7 +113,7 @@ export function NotificationsPage() {
                   onClick={() => open(n)}
                   sx={{ textAlign: 'left', typography: 'body2', fontWeight: isUnread ? 700 : 400, color: 'text.primary' }}
                 >
-                  {n.title}
+                  {notificationTitle(n)}
                   {isUnread && (
                     <Box component="span" sx={visuallyHidden}>
                       {` (${t.unread})`}

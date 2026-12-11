@@ -33,8 +33,7 @@ public sealed class StatisticsQueries(
         }
 
         var f = resolved.Value;
-        // task 051 (item 8): a Kryetar's answer depends on which cases he supervises NOW — not cached, so an ended
-        // supervision leaves his numbers at once (the key holds his id, not the supervised set)
+        // a Kryetar's answer includes the own assignments: not cached (the key holds the id, not the assignments)
         var cacheable = f.IsCurrentYear && f.ScopeHeadId is null;
         if (cacheable && cache.TryGetValue(f.CacheKey, out StatisticsResponse? cached) && cached is not null)
         {
@@ -259,7 +258,7 @@ public sealed class StatisticsQueries(
         }
         else if (f.ScopeOfficeId is { } scopeOffice)
         {
-            // the Kryetar's whole scope (task 053d): the office, the supervised cases and their own
+            // the Kryetar's whole scope (task 053d): the office and their own
             var name = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
                 "SELECT name FROM offices WHERE id = @id", new { id = scopeOffice }, cancellationToken: ct)) ?? string.Empty;
             texts.Add(new("Zyra", $"{name} + çështjet në mbikëqyrje dhe të miat"));

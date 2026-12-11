@@ -41,8 +41,6 @@ internal sealed class NotificationFilterSource(NotificationsDbContext db, ICurre
         ["PARTITION_ALERT"] = "Alarm për particionet e bazës së të dhënave",
         ["CASE_HANDED_OFF"] = "Çështje e përcjellë te zyra juaj",
         ["HANDOFF_WITHDRAWN"] = "Përcjellja e çështjes u anulua",
-        ["SUPERVISION_ASSIGNED"] = "Mbikëqyrje e re",
-        ["SUPERVISION_ENDED"] = "Mbikëqyrja përfundoi",
         ["ASSIGNMENT_REVOKED"] = "Caktimi u anulua",
         ["ASSIGNMENT_RETURNED"] = "Çështja u kthye",
     };

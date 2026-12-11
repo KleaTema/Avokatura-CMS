@@ -20,8 +20,6 @@ public sealed class MySqlFixture : IAsyncLifetime
         "ash_core.statistics_snapshots",
         // task 053e
         "ash_core.assistant_lawyers",
-        // task 053d
-        "ash_core.supervisions",
         // task 053c
         "ash_core.email_outbox",
         "ash_core.office_courts",

@@ -19,15 +19,12 @@ public enum CaseListTab
     /// <summary>"Të institucionit": cases with an active link to the user's institution.</summary>
     Institution,
 
-    /// <summary>"Në mbikëqyrje" (task 053d): cases under the Kryetar's supervision (a lawyer's, or single cases).</summary>
-    Supervised,
-
     /// <summary>"Të gjitha": every case (Monitor, Admin).</summary>
     All,
 
     /// <summary>
     /// "Të mbyllura" (task 054e): the CLOSED cases (archived included) of everything the user can view (the access scope
-    /// of CaseAccessService — own, office, supervised, institution, all) plus, for the Protokoll, the ones it
+    /// of CaseAccessService — own, office, institution, all) plus, for the Protokoll, the ones it
     /// registered. Only a filter: no access rule of its own.
     /// </summary>
     Closed,
@@ -57,7 +54,6 @@ public static class CaseListTabs
         CaseListTab.Unassigned => "unassigned",
         CaseListTab.Office => "office",
         CaseListTab.Institution => "institution",
-        CaseListTab.Supervised => "supervised",
         CaseListTab.All => "all",
         CaseListTab.Closed => "closed",
         CaseListTab.Reroute => "reroute",
@@ -105,11 +101,6 @@ public static class CaseListTabs
             tabs.Add(CaseListTab.Office);
         }
 
-        if (user.HasPermission(Infrastructure.Access.CaseScopeQuery.ViewSupervisedPermission))
-        {
-            tabs.Add(CaseListTab.Supervised);
-        }
-
         // "Të institucionit": "Institucioni" and "Institucioni me delegim" (task 053k) see every linked case
         if ((user.Roles.Contains(InstitutionUserRole) || user.Roles.Contains(Contracts.CaseScopeSpec.InstitutionDelegate))
             && user.InstitutionId is not null)
@@ -117,7 +108,7 @@ public static class CaseListTabs
             tabs.Add(CaseListTab.Institution);
         }
 
-        // task 054e: "Të mbyllura" after the user's own lists (the Kryetar's: after "Në mbikëqyrje"), before "Të gjitha"
+        // task 054e: "Të mbyllura" after the user's own lists, before "Të gjitha"
         if (tabs.Count > 0)
         {
             tabs.Add(CaseListTab.Closed);

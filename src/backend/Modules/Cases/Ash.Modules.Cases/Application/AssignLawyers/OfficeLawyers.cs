@@ -16,7 +16,7 @@ internal sealed record LawyerCandidate(
 /// Who can be assigned in a case of an office: the active users of that office with STATE_LAWYER ("Avokat Shteti
 /// (primar)") or SECONDARY_LAWYER ("Avokat sekondar"), each marked with the positions their roles allow (users come
 /// from Identity.Contracts — Cases does not read Identity tables), plus the current user (the Kryetar, a Monitor) only
-/// when they hold one of these roles themselves (task 053i; on a supervised case of another office too). The same list
+/// when they hold one of these roles themselves (task 053i). The same list
 /// is offered by the picker and checked by the assignment and the transfer.
 /// Change request 11.12.2026: the Kryetar i Zyrës Qendrore is offered every State Lawyer of the country
 /// (<see cref="ForCaseAsync"/>); a local Kryetar only the own office's.

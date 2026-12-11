@@ -115,8 +115,6 @@ public static class CasesModule
 		services.AddScoped<RecordDecisionHandler>();
 		services.AddScoped<UpdateDecisionHandler>();
 		// task 053d: the Monitor's "Mbikëqyrja"
-		services.AddScoped<Application.Supervision.SupervisionHandlers>();
-		services.AddScoped<Ash.SharedKernel.Filters.ITableFilterSource, Application.Supervision.SupervisionFilterSource>(); // task 053m
 		services.AddScoped<ArchiveDossierHandler>();
 		services.AddScoped<AgendaQueryBuilder>();
 		services.AddScoped<GetAgendaHandler>();
@@ -136,7 +134,6 @@ public static class CasesModule
 	public static IEndpointRouteBuilder MapCasesEndpoints(this IEndpointRouteBuilder endpoints)
 	{
 		return endpoints.MapCaseRegistration().MapCaseParties().MapCaseList().MapCaseDetail().MapCaseAssignment()
-			.MapCaseData().MapCaseInstitutions().MapCaseHearings().MapAgenda().MapCaseDecision().MapDossiers().MapDashboard().MapSearch()
-			.MapSupervisions();
+			.MapCaseData().MapCaseInstitutions().MapCaseHearings().MapAgenda().MapCaseDecision().MapDossiers().MapDashboard().MapSearch();
 	}
 }

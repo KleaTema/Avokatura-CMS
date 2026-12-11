@@ -1,3 +1,4 @@
+import { notificationTitle } from '../lib/typeLabels'
 import {
   Badge,
   Box,
@@ -111,7 +112,7 @@ export function NotificationBell() {
                     sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
                     primary={
                       <>
-                        {n.title}
+                        {notificationTitle(n)}
                         {isUnread && <Box component="span" sx={hidden}>{` (${t.unread})`}</Box>}
                       </>
                     }

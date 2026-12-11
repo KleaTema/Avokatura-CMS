@@ -40,10 +40,9 @@ public class EndpointAuthorizationTests(MySqlFixture db) : IntegrationTest(db)
     ];
 
     /// <summary>
-    /// Object endpoints answered by a system permission whose holders see EVERY object of that kind (administration,
-    /// the Monitor's supervisions): there is no object of another office to hide from them.
+    /// Object endpoints answered by a system permission whose holders see EVERY object of that kind (administration): there is no object of another office to hide from them.
     /// </summary>
-    private static readonly string[] GlobalScopePrefixes = ["/api/identity/admin/", "/api/reference/admin/", "/api/supervisions/"];
+    private static readonly string[] GlobalScopePrefixes = ["/api/identity/admin/", "/api/reference/admin/"];
 
     /// <summary>
     /// Client decision Q1a (task 053j: the Protokoll is a central role): the Protokoll continues a dossier of ANY office,
@@ -225,7 +224,10 @@ public class EndpointAuthorizationTests(MySqlFixture db) : IntegrationTest(db)
         await using var factory = new AshApiFactory(Db);
         var objects = await SeedOfficeDrAsync(s, factory);
         string[] callers = ["kryetar", "protokoll", "avokat1", "ndihmes", "jurist", "institucion"];
-        var clients = callers.ToDictionary(c => c, c => factory.CreateClient().AsUser($"{c}@ash.local"));
+        // "kryetar" = a LOCAL Kryetar of another office: kryetar@ash.local heads the CENTRAL office and sees every case
+        // (change request 11.12.2026), so an OFFICE_HEAD of that office who is not its recorded head stands in
+        var localHead = await s.AddOfficeUserAsync("TrHead", s.User("kryetar").OfficeId!.Value, "OFFICE_HEAD");
+        var clients = callers.ToDictionary(c => c, c => factory.CreateClient().AsUser(c == "kryetar" ? localHead : $"{c}@ash.local"));
 
         var failures = new List<string>();
         var covered = new List<string>();

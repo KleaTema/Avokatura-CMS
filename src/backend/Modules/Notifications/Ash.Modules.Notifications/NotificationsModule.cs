@@ -53,9 +53,6 @@ public static class NotificationsModule
 		services.AddScoped<IEventHandler<AssignmentUndone>>(sp => sp.GetRequiredService<CaseEventNotifications>());
 		services.AddScoped<IEventHandler<CaseOfficeChanged>>(sp => sp.GetRequiredService<CaseEventNotifications>());
 
-		services.AddScoped<SupervisionNotifications>();
-		services.AddScoped<IEventHandler<SupervisionStarted>>(sp => sp.GetRequiredService<SupervisionNotifications>());
-		services.AddScoped<IEventHandler<SupervisionEnded>>(sp => sp.GetRequiredService<SupervisionNotifications>());
 
 		services.AddScoped<DocumentEventNotifications>();
 		services.AddScoped<IEventHandler<DocumentInfected>>(sp => sp.GetRequiredService<DocumentEventNotifications>());

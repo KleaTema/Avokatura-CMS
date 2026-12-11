@@ -151,3 +151,5 @@ d) The court that issued the summons is the court where the case is tried: the c
 - 053j: Përcjellja hiqet. Protokolli është rol qendror dhe sheh të gjitha çështjet e vendit te "Vazhdo çështje
   ekzistuese" (vetëm të dhënat e regjistrimit). Vazhdimi kopjon vetëm objektin, paditësin dhe të paditurin. Çështja i
   shkon zyrës që mbulon gjykatën e fletëthirrjes dhe Kryetarit të saj.
+
+> **Superseded (change request 11.12.2026):** supervision (C, D3) was removed before go-live; the Kryetar i Zyrës Qendrore assigns lawyers across offices instead.

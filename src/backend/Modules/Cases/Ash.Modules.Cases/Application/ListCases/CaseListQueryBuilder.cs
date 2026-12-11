@@ -460,8 +460,6 @@ public sealed class CaseListQueryBuilder(CasesDbContext db, CaseAccessService ac
             CaseListTab.Office => cases.Where(c => c.OfficeId == officeId),
             // ix_ci_institution (institution_id, ended_at, case_id)
             CaseListTab.Institution => cases.Where(c => db.CaseInstitutions.Any(i => i.InstitutionId == institutionId && i.EndedAt == null && i.CaseId == c.Id)),
-            // task 053d: the same branch as the scope (CaseScopeQuery.Supervised)
-            CaseListTab.Supervised => cases.Where(CaseScopeQuery.Supervised(db, user.UserId)),
             // task 054e: who sees it is the scope's business (Filtered); the tab is the CLOSED status — ix_cases_status_closed
             // the Kryetar i Zyrës Qendrore: "Të mbyllura" stays the own office's (and own assignments'); the whole
             // country's closed cases are in "Të gjitha" (change request 11.12.2026)

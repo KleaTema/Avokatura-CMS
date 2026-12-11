@@ -43,7 +43,7 @@ public sealed record StatisticsFilter(
 /// <see cref="ReportAudience"/> (task 053h, decisions F, P6/P9 — the same rules as the reports):
 /// <list type="bullet">
 /// <item>Monitor / Admin: everything, any filter.</item>
-/// <item>Kryetar: own office + supervised cases + own assignments (053d); the office filter only their own office.</item>
+/// <item>Kryetar: own office + own assignments; the office filter only their own office.</item>
 /// <item>Lawyer / assistant: the primary cases of their lawyers (himself / the current linked lawyers); the lawyer
 /// filter only one of them, another → 403.</item>
 /// <item>Institution user and jurist: Tabela 5 and 6 on the institution's cases (a ministry: with its direct agencies);
@@ -131,7 +131,7 @@ public sealed class StatisticsScope(
                     return Forbidden;
                 }
 
-                // task 053d: the Kryetar's whole case scope — the own office, the supervised cases, the own
+                // task 053d: the Kryetar's whole case scope — the own office, the own
                 // assignments — as the case list (CaseScopeSpec); the office filter (own office only) narrows it
                 scopeHead = audience.UserId;
                 scopeOffice = audience.OfficeId;

@@ -2356,54 +2356,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/supervisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListSupervisions"];
-        put?: never;
-        post: operations["CreateSupervision"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supervisions/people": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ListSupervisionPeople"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supervisions/{publicId}/end": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["EndSupervision"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/reports/active-cases": {
         parameters: {
             query?: never;
@@ -3364,14 +3316,6 @@ export interface components {
         CreateSummonsTypeRequest: {
             code: string;
             name: string;
-        };
-        CreateSupervisionRequest: {
-            /** Format: uuid */
-            headUserPublicId: null | string;
-            kind: null | string;
-            /** Format: uuid */
-            lawyerUserPublicId: null | string;
-            caseCode: null | string;
         };
         CreateUserRequest: {
             email: string;
@@ -4470,36 +4414,6 @@ export interface components {
         SummonsTypeResponse: {
             code: string;
             name: string;
-        };
-        SupervisionCase: {
-            /** Format: uuid */
-            publicId: string;
-            caseCode: string;
-        };
-        SupervisionItem: {
-            /** Format: uuid */
-            publicId: string;
-            head: components["schemas"]["SupervisionPerson"];
-            kind: string;
-            lawyer: null | components["schemas"]["SupervisionPerson"];
-            case: null | components["schemas"]["SupervisionCase"];
-            /** Format: int32 */
-            coveredCases: number | string;
-            /** Format: date-time */
-            createdAt: string;
-            createdBy: string;
-            /** Format: date-time */
-            endedAt: null | string;
-        };
-        SupervisionPeople: {
-            heads: components["schemas"]["SupervisionPerson"][];
-            lawyers: components["schemas"]["SupervisionPerson"][];
-        };
-        SupervisionPerson: {
-            /** Format: uuid */
-            publicId: string;
-            name: string;
-            officeName: null | string;
         };
         TableFilter: {
             key: string;
@@ -10608,130 +10522,6 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ListSupervisions: {
-        parameters: {
-            query?: {
-                includeEnded?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupervisionItem"][];
-                };
-            };
-        };
-    };
-    CreateSupervision: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateSupervisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupervisionItem"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    ListSupervisionPeople: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupervisionPeople"];
-                };
-            };
-        };
-    };
-    EndSupervision: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                publicId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupervisionItem"];
                 };
             };
             /** @description Not Found */

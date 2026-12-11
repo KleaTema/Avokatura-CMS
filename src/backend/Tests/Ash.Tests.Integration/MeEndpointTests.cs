@@ -39,7 +39,7 @@ public class MeEndpointTests(MySqlFixture db) : IntegrationTest(db)
         { "kryetar", ["dashboard", "cases", "chat", "notifications", "profile", "agenda", "reports"] }, // 053q: no "Ndihmësit ligjorë" any more
         { "avokat1", ["dashboard", "cases", "chat", "notifications", "profile", "agenda", "reports"] },
         { "ndihmes", ["dashboard", "cases", "chat", "notifications", "profile", "agenda", "reports"] },
-        { "monitor", ["dashboard", "cases", "notifications", "profile", "agenda", "reports", "supervision"] }, // 053d; no chat (feedback 26.11.2026)
+        { "monitor", ["dashboard", "cases", "notifications", "profile", "agenda", "reports"] }, // no chat (feedback 26.11.2026)
         { "institucion", ["dashboard", "cases", "chat", "notifications", "profile", "agenda", "reports"] },
         { "jurist", ["dashboard", "cases", "chat", "notifications", "profile", "agenda", "reports"] },
         { "admin", ["dashboard", "cases", "chat", "notifications", "profile", "agenda", "reports", "admin"] }

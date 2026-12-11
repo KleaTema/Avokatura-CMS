@@ -56,14 +56,6 @@ public class TableFilterTests(MySqlFixture db) : IntegrationTest(db)
         options.ShouldBe(expected, tab);
     }
 
-    [Fact]
-    public async Task The_supervision_status_filter_has_no_second_Te_gjitha()
-    {
-        await using var factory = new AshApiFactory(Db);
-        var status = (await Get(factory.CreateClient().AsUser("monitor@ash.local"), "supervisions")).Single(f => f.Key == "status");
-        status.Options.Select(o => o.Label).ShouldBe(["Aktive", "Të përfunduara"]);
-    }
-
     [Theory]
     [InlineData("cases", "monitor@ash.local")]
     [InlineData("users", "admin@ash.local")]
@@ -78,7 +70,6 @@ public class TableFilterTests(MySqlFixture db) : IntegrationTest(db)
     [InlineData("documents", "avokat1@ash.local")]
     [InlineData("notifications", "avokat1@ash.local")]
     [InlineData("saved-reports", "monitor@ash.local")]
-    [InlineData("supervisions", "monitor@ash.local")]
     public async Task Every_table_has_two_or_three_defaults_and_unique_keys_and_params(string table, string user)
     {
         await using var factory = new AshApiFactory(Db);

@@ -1,3 +1,4 @@
+import { historyEventLabel } from '../../../lib/typeLabels'
 import {
   Alert,
   Box,
@@ -111,7 +112,7 @@ function HistoryEntry({ item }: { item: CaseHistoryItem }) {
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
           <Chip size="small" color="primary" label={<CodeText>{item.level}</CodeText>} />
           <Typography variant="h5" component="p">
-            {h.events[item.eventType] ?? item.eventType}
+            {historyEventLabel(item.eventType)}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {formatDateTime(item.occurredAt)} · {h.by(item.actorName ?? h.system)}

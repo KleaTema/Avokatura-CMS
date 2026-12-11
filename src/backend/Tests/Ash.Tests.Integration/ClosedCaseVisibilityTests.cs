@@ -108,7 +108,7 @@ public class ClosedCaseVisibilityTests(MySqlFixture db) : IntegrationTest(db)
     [InlineData("ndihmes@ash.local", "mine,closed")]
     [InlineData("jurist@ash.local", "mine,closed")]
     [InlineData("institucion@ash.local", "institution,closed")]
-    [InlineData("kryetar@ash.local", "unassigned,office,supervised,closed,all")]
+    [InlineData("kryetar@ash.local", "unassigned,office,closed,all")]
     [InlineData("monitor@ash.local", "all,closed")]
     [InlineData("protokoll@ash.local", "registered,reroute,closed")]
     public async Task Every_role_gets_Te_mbyllura_after_its_lists_with_a_count_newest_closed_first(string user, string expected)
@@ -136,7 +136,7 @@ public class ClosedCaseVisibilityTests(MySqlFixture db) : IntegrationTest(db)
         await using var factory = new AshApiFactory(Db);
         using var client = factory.CreateClient().AsUser(await s.DrHeadAsync());
         var tabs = (await Json(await client.GetAsync("/api/cases/tabs", Ct))).GetProperty("tabs").EnumerateArray();
-        string.Join(',', tabs.Select(t => t.GetProperty("tab").GetString())).ShouldBe("unassigned,office,supervised,closed");
+        string.Join(',', tabs.Select(t => t.GetProperty("tab").GetString())).ShouldBe("unassigned,office,closed");
     }
 
     [Fact]

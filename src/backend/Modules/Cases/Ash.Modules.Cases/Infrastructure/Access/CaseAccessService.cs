@@ -76,7 +76,7 @@ public sealed class CaseAccessService(
 
     /// <summary>
     /// Feedback 26.11.2026 item 6: "Roli juaj" — the user's current case roles (assignments, the delegated
-    /// institution, the registrar), then the access basis (the office's Kryetar, the supervising Kryetar, the Monitor,
+    /// institution, the registrar), then the access basis (the office's Kryetar, the Kryetar i Zyrës Qendrore, the Monitor,
     /// the monitoring institution, the administrator; an earlier level seen read-only), in <see cref="CaseRoleCodes.Order"/>.
     /// </summary>
     public async Task<IReadOnlyList<string>> GetMyRolesAsync(long caseId, CancellationToken cancellationToken = default)
@@ -132,11 +132,6 @@ public sealed class CaseAccessService(
         else if (user.IsCentralHead)
         {
             roles.Add(CaseRoleCodes.CentralHead);
-        }
-        else if (user.HasPermission(CaseScopeQuery.ViewSupervisedPermission)
-                 && await db.Cases.Where(x => x.Id == id).AnyAsync(CaseScopeQuery.Supervised(db, user.UserId), cancellationToken))
-        {
-            roles.Add(CaseRoleCodes.SupervisingHead);
         }
 
         if (user.Roles.Contains(MonitorRole))
@@ -202,7 +197,7 @@ public sealed class CaseAccessService(
     /// Client decision D1 (12.11.2026): the Kryetar records and completes the decision and archives on the cases of
     /// their office — the system permission decision.record_office (script 020) grants decision.record and
     /// decision.close_final there, also on a CLOSED level (completing the decision later, archiving) — and on the
-    /// cases they supervise (task 053d). Never decided by the role name.
+    /// cases of every office for the Kryetar i Zyrës Qendrore (change request 11.12.2026). Never decided by the role name.
     /// </summary>
     public const string RecordDecisionOfficePermission = "decision.record_office";
 
@@ -256,14 +251,10 @@ public sealed class CaseAccessService(
 
         // Same rule as CaseScopeQuery.Apply, evaluated on the one loaded row.
         var first = rows[0];
-        // task 053d: under the Kryetar's supervision — they act as on a case of their own office
-        var supervised = user.HasPermission(CaseScopeQuery.ViewSupervisedPermission)
-            && await db.Cases.Where(c => c.Id == id).AnyAsync(CaseScopeQuery.Supervised(db, user.UserId), cancellationToken);
         var canView = first.HasProfile
             || user.HasPermission(CaseScopeQuery.ViewAllPermission)
             || user.IsCentralHead
             || (user.HasPermission(CaseScopeQuery.ViewOfficePermission) && user.OfficeId == first.OfficeId)
-            || supervised
             || (first.RegisteredBy == userId && first.LifecycleStatus == CaseScopeQuery.RegisteredStatus)
             // change request 10.12.2026: a returned case waits for a Protokoll Qendror to re-route it
             || (Reroutes && first.LifecycleStatus == CaseScopeQuery.RegisteredStatus && first.ReturnedToRegistryAt != null);
@@ -296,13 +287,13 @@ public sealed class CaseAccessService(
         var delegatedCategory = first.CategoryId is { } categoryId
             && (await reference.ListCaseCategoriesAsync(cancellationToken)).Any(x => x.Id == categoryId && x.IsDelegation);
 
-        var effective = Effective(rows.Select(r => r.Permission), first.OfficeId, first.LifecycleStatus, institutionLinked, supervised,
+        var effective = Effective(rows.Select(r => r.Permission), first.OfficeId, first.LifecycleStatus, institutionLinked,
             first.RegisteredBy == userId);
         IReadOnlyList<string> centrallyManaged = [];
         if (first.LifecycleStatus != Case.Closed)
         {
             centrallyManaged = await AddUndoActionsAsync(effective, id, first.OfficeId, first.LifecycleStatus, first.RegisteredBy == userId,
-                first.ReturnedToRegistryAt is not null, supervised, cancellationToken);
+                first.ReturnedToRegistryAt is not null, cancellationToken);
         }
 
         // archiving (task 038, client decision A): ArchiveRule — asked only of a user who would hold it
@@ -348,7 +339,7 @@ public sealed class CaseAccessService(
     /// <summary>
     /// Item 1 — undo / return, never on a CLOSED level (not called) or an archived dossier (returned earlier):
     /// - assignment.return: the user holds a current primary / secondary / assistant assignment on the case;
-    /// - assignment.revoke: the Kryetar of the case's office (or supervising it), holding case.assign_lawyer or
+    /// - assignment.revoke: the Kryetar of the case's office (or the Kryetar i Zyrës Qendrore), holding case.assign_lawyer or
     ///   case.transfer, while the case has a current primary or secondary;
     /// - case.return_to_registry: the Kryetar of the case's own office (case.assign_lawyer), REGISTERED, no primary, not
     ///   returned already;
@@ -359,7 +350,7 @@ public sealed class CaseAccessService(
     /// <returns>The positions locked for a local Kryetar (<see cref="GetCentrallyManagedRolesAsync"/>).</returns>
     private async Task<IReadOnlyList<string>> AddUndoActionsAsync(
         HashSet<string> effective, ulong caseId, ushort officeId, string status, bool registeredByUser, bool returned,
-        bool supervised, CancellationToken ct)
+        CancellationToken ct)
     {
         var userId = (uint)user.UserId;
         var team = await db.CaseAssignments.AsNoTracking()
@@ -388,7 +379,7 @@ public sealed class CaseAccessService(
             }
         }
 
-        if ((user.OfficeId == officeId || supervised || user.IsCentralHead) && lawyers.Any(a => !locked.Contains(a.CaseRole)) && head)
+        if ((user.OfficeId == officeId || user.IsCentralHead) && lawyers.Any(a => !locked.Contains(a.CaseRole)) && head)
         {
             effective.Add(RevokeAssignmentPermission);
         }
@@ -473,7 +464,7 @@ public sealed class CaseAccessService(
     /// what is in <see cref="ActionsAllowedWhenClosed"/>.
     /// </summary>
     private HashSet<string> Effective(
-        IEnumerable<string?> casePermissions, ushort officeId, string status, bool institutionLinked, bool supervised,
+        IEnumerable<string?> casePermissions, ushort officeId, string status, bool institutionLinked,
         bool registeredByUser)
     {
         var effective = casePermissions.Where(p => p is not null).Select(p => p!).ToHashSet();
@@ -483,11 +474,11 @@ public sealed class CaseAccessService(
             effective.Add(AssignJuristPermission);
         }
 
-        // the Kryetar's actions apply on the own office's cases AND on the supervised ones (task 053d); the desk's
+        // the Kryetar's actions apply on the own office's cases (the central Kryetar's: every case); the desk's
         // registration corrections stay with the own office (registeredOffice below)
         var registeredOffice = user.OfficeId == officeId;
         // the Kryetar i Zyrës Qendrore holds the head's rights on every case (change request 11.12.2026)
-        var ownOffice = registeredOffice || supervised || user.IsCentralHead;
+        var ownOffice = registeredOffice || user.IsCentralHead;
         if (ownOffice && user.HasPermission(RecordDecisionOfficePermission))
         {
             effective.UnionWith(OfficeDecisionActions);

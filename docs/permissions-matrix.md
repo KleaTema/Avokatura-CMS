@@ -67,7 +67,7 @@ Columns, the case each one is checked on:
     case is not in "Pa avokat".
   - `case.change_office`: every Protokoll Qendror (`case.reroute_office`), whoever registered the case, only while it is
     returned (change request 10.12.2026; first one wins, rowVersion). Never a Protokoll Vendor.
-  - `assignment.revoke`: the Kryetar of the office (or supervising it) while the case has a primary or a secondary; revoking
+  - `assignment.revoke`: the Kryetar of the office (a cross-office position only the Kryetar i Zyrës Qendrore) while the case has a primary or a secondary; revoking
     the primary makes the case REGISTERED ("Pa avokat"), the secondary and the assistants stay.
   - Removing an assistant (`assistant.manage`) and cancelling a delegation (`case.delegate`) now need the reason too.
 
@@ -88,7 +88,7 @@ connection, and the API refuses its case chat (no `chat.case`, not a participant
 | Avokat primar | Where he is the primary at the measure's time (reports: also a current member). |
 | Avokat sekondar | Reports: the cases where he is a current member ("Roli im"). Statistics: 403 without the primar role. |
 | Ndihmës ligjor | The cases where his LINKED lawyers (assistant_lawyers, task 053e) are the primary at the measure's time. The lawyer filter is limited to them. |
-| Kryetari | His office, the cases under his supervision (053d), and the cases where he holds a lawyer role. |
+| Kryetari | His office and the cases where he holds a lawyer role (supervision removed 11.12.2026). |
 | Monitoruesi, Administratori | All. |
 | Protokolli (Qendror, Vendor) | None. |
 | Institucioni, Juristi, Institucioni me delegim | EVERY case of the institution (a party or linked; a ministry also covers its direct agencies), whatever the lawyer (decision P6). |

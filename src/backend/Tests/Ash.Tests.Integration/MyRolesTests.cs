@@ -57,7 +57,7 @@ public class MyRolesTests(MySqlFixture db) : IntegrationTest(db)
     }
 
     [Fact]
-    public async Task The_delegated_institution_the_supervising_Kryetar_and_an_earlier_level()
+    public async Task The_delegated_institution_and_an_earlier_level()
     {
         await using var seed = await CaseSeed.CreateAsync(Db.AppConnectionString);
         var caseId = seed.ActiveCaseId;
@@ -74,14 +74,6 @@ public class MyRolesTests(MySqlFixture db) : IntegrationTest(db)
         }
 
         (await MyRoles(factory, "delegim@ash.local", active)).ShouldBe(["INSTITUTION_DELEGATED"]);
-
-        // the case under another office's Kryetar's supervision
-        var drHead = await seed.AddOfficeUserAsync("DrHead", seed.OfficeDrId, "OFFICE_HEAD");
-        await Scalar($"""
-            INSERT INTO supervisions (head_user_id, kind, case_id, created_by)
-            SELECT u.id, 'CASE', {caseId}, (SELECT id FROM users WHERE email = 'monitor@ash.local') FROM users u WHERE u.email = '{drHead}'
-            """);
-        (await MyRoles(factory, drHead, active)).ShouldBe(["SUPERVISING_HEAD"]);
 
         // an earlier level seen through a later one: read only
         var dossier = seed.ActiveDossierId;

@@ -62,9 +62,9 @@ public enum HistoryEventType
     HandoffChanged,
     /// <summary>HANDOFF_CANCELLED (task 053c): the decision became final before the next level was registered.</summary>
     HandoffCancelled,
-    /// <summary>SUPERVISION_STARTED (task 053d): the Monitor put this case under a Kryetar's supervision.</summary>
+    /// <summary>SUPERVISION_STARTED (task 053d): NO LONGER WRITTEN (supervision removed, change request 11.12.2026); kept so earlier rows still read.</summary>
     SupervisionStarted,
-    /// <summary>SUPERVISION_ENDED (task 053d): that supervision of this case ended.</summary>
+    /// <summary>SUPERVISION_ENDED (task 053d): NO LONGER WRITTEN (change request 11.12.2026); kept so earlier rows still read.</summary>
     SupervisionEnded,
     /// <summary>ASSIGNMENT_REVOKED (feedback 26.11.2026, item 1): the assigner undid a lawyer's / assistant's assignment, with the reason.</summary>
     AssignmentRevoked,

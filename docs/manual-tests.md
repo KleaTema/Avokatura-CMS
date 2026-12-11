@@ -832,7 +832,7 @@ to, statistics refused.)
    - institucion and jurist: Tabela 1 lists every case where the ministry is a party or linked (its agencies too).
      A case where the ministry is only a party shows its code without a link. In Tabela 6 the Ministria filter is fixed
      (🔒). Both users see the same numbers.
-   - kryetar: his office + supervised + own; Monitor/Admin: everything.
+   - kryetar: his office + own; Monitor/Admin: everything.
 5. **Columns:**
    - "Kolonat" → untick, reorder with the arrows, "Zbato": the table shows only those, in that order.
    - The URL holds ?c=; a refresh keeps them.
@@ -956,35 +956,7 @@ OFFICE_HEAD.
 5. **Others:** the secondary lawyer, the assistant and the Kryetar see no "Shto ndihmës"; a CLOSED case neither.
 6. **Data from 053e:** an assistant who had cases through a Kryetar link still has them after script 036.
 
-## 053d — "Mbikëqyrja" (C, D3)
-**Setup:**
-- Run the migrator (script 022), restart the API, `npm run dev`.
-- As admin, create a second office "Zyra Test" with a STATE_LAWYER and one case of it where that lawyer is primary.
-  The local seed has one office only.
-
-**Steps:**
-1. **Monitor** (*Mbikëqyrja* in the menu; the Kryetar and lawyers have no such menu):
-   - "Shto mbikëqyrje" → Kryetar Dev, "Një avokat", the Zyra Test lawyer → the row shows the number of their open
-     primary cases.
-   - Add a single case of Zyra Test by its code.
-   - A lawyer or case of the Kryetar's own office, an unknown code, or the same supervision twice → the error on the
-     field / 409.
-2. **Kryetar:**
-   - The bell shows "Ju u ngarkua një mbikëqyrje" (twice).
-   - *Çështjet* has a tab "Në mbikëqyrje (n)" with exactly those cases.
-   - The case page opens with "Transfero", priority and "Regjistro vendimin". The transfer picker lists Zyra Test's
-     lawyers + "(Unë)".
-   - The single case's history shows "Në mbikëqyrje të Kryetarit".
-3. **Same cases everywhere:**
-   - *Agjenda* (their hearings, also with the supervised lawyer as filter).
-   - *Dashboard* ("Në mbikëqyrje").
-   - The header search (by code).
-   - *Raporte* (Tabela 1) and *Statistikat* (Tabela 5, drill-down "Aktive").
-4. **Follows the primary:** give the supervised lawyer a new case → it appears at once. Transfer one of their cases to
-   another lawyer → it disappears.
-5. **Monitor "Përfundo":**
-   - The Kryetar is told, and the cases leave every surface (the case page → 404).
-   - "Shfaq edhe të përfunduarat" lists the ended row.
+## 053d — "Mbikëqyrja" (C, D3) — REMOVED by the change request of 11.12.2026 (cross-office assignment): script 040 drops `supervisions`, the three permissions and the supervision notifications; the system was not live. The Kryetar i Zyrës Qendrore assigns lawyers across offices instead. Earlier `SUPERVISION_STARTED` / `SUPERVISION_ENDED` history rows still read (label, no link).
 
 ## 053c — "Përcjellja e çështjes" — REMOVED by task 053j
 Only "Gjykatat që mbulon" stays (used by 053j below). The handoff step, the case card, "Çështjet e ardhura" and the

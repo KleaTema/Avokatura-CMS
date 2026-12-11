@@ -80,7 +80,7 @@ is a MySQL named lock here.
 ## Access model (two layers)
 - **System permission** (from `user_roles` → `role_permissions`): menus and office-wide actions, e.g. `case.assign_lawyer`, `case.view_office`, `case.view_all`.
 - **Case permission** (from view `v_case_permissions`): what a user may do inside one case, decided by their case profile (`PRIMARY_LAWYER`, `SECONDARY_LAWYER`, `LEGAL_ASSISTANT`, `INSTITUTION_MONITORING`, `INSTITUTION_DELEGATED`).
-- `ICaseAccessService.CanView(caseId)` = case profile exists OR `case.view_all` OR (`case.view_office` AND case.office_id = user.office_id) OR (`case.view_supervised` AND the case is under the user's supervision) OR the user is the Protokoll who registered it and it is still `REGISTERED`.
+- `ICaseAccessService.CanView(caseId)` = case profile exists OR `case.view_all` OR (`case.view_office` AND case.office_id = user.office_id) OR the user is the Kryetar i Zyrës Qendrore (`ICurrentUser.IsCentralHead`) OR the user is the Protokoll who registered it and it is still `REGISTERED`.
 - **Report builder (task 053h, decisions F, P6/P9).**
   - **Who sees what:** `ReportAudience` (Reports module) decides it in ONE place for Tabela 1/3 and the statistics.
     - Kind All / Head (the 053d case scope) / Institution / Lawyers / SecondaryOnly.
@@ -119,15 +119,7 @@ is a MySQL named lock here.
   - Own access to the earlier level wins: the X/1 lawyer keeps X/1's rights. `IsReadOnlyEarlierLevelAsync` marks the rest; the case header (`readOnlyEarlierLevel`) and `levels[].readOnly` carry the mark.
   - Decided in ONE place, `CaseAccessService.LoadAsync` (`ViewableLaterLevelAsync`), so `levels[]`, the history (X/n's history holds the earlier levels' rows with their level labels) and the documents follow by themselves. A level's document is visible exactly when its level is (`DocumentAccess`); dossier-wide documents stay with "any level".
   - The header search reaches the earlier levels too (`CaseScopeQuery.ApplyWithEarlierLevels`). The case lists, the dashboard, the agenda, the reports and the statistics keep the user's own cases: earlier levels' hearings show in the history, not in the agenda.
-- **Supervision, "Mbikëqyrja" (task 053d, client decision C, D3).**
-  - The Monitor (`supervision.manage`, menu `supervision`) gives a Kryetar either a LAWYER or one CASE (table `supervisions`). A LAWYER covers every case where that lawyer is the CURRENT primary. This is decided at read time, so the lawyer's later cases join and transferred ones leave.
-  - The Kryetar's scope is the own office + the supervised cases + the cases where they have a current assignment.
-  - On supervised cases they get the same office-head actions as on office cases: transfer, priority, assign, the decision rights. The registration-desk corrections stay with the own office. The lawyer pickers offer the case office's lawyers + the Kryetar.
-  - The rule is written once per rendering:
-    - EF: `CaseScopeQuery.Supervised`, used by `Apply`, by the "Në mbikëqyrje" tab and by `CaseAccessService`;
-    - SQL: `CaseScopeSpec.SupervisedSql`, used by `ReportScope` and by the statistics' `StatisticsFlags.sql` placeholder.
-  - So the case list, case page, agenda, dashboard, header search, reports and statistics all agree. `SupervisionTests` compares them.
-  - The Kryetar gets a mandatory `SUPERVISION_ASSIGNED` / `SUPERVISION_ENDED` notification. A CASE supervision also writes `SUPERVISION_STARTED` / `SUPERVISION_ENDED` on the case.
+- **Supervision, "Mbikëqyrja" (task 053d, client decision C, D3).** REMOVED by the change request of 11.12.2026 (cross-office assignment): script 040 drops `supervisions`, the three permissions and the supervision notifications; the system was not live. The Kryetar i Zyrës Qendrore assigns lawyers across offices instead. Earlier `SUPERVISION_STARTED` / `SUPERVISION_ENDED` history rows still read (label, no link).
 
 - **Legal assistants per case (task 053q, client correction of 20.11.2026 to decision C).**
   - A legal assistant is a user with the `LEGAL_ASSISTANT` role who belongs to an office.

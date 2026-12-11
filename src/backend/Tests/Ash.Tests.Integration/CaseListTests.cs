@@ -177,7 +177,7 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
         (await client.GetAsync("/api/cases?tab=all", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         var tabs = JsonDocument.Parse(await (await client.GetAsync("/api/cases/tabs", Ct)).Content.ReadAsStringAsync(Ct)).RootElement;
         tabs.GetProperty("tabs").EnumerateArray().Select(t => t.GetProperty("tab").GetString())
-            .ShouldBe(["unassigned", "office", "supervised", "closed"]);
+            .ShouldBe(["unassigned", "office", "closed"]);
         tabs.GetProperty("defaultTab").GetString().ShouldBe("office"); // nothing of DR waits for a lawyer
     }
 
@@ -257,7 +257,6 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
         {
             ["unassigned"] = (await Oracle(s.Sql("c.office_id = {tr} AND c.lifecycle_status = 'REGISTERED'"), "c.id")).Count,
             ["office"] = (await Oracle(s.Sql($"c.office_id = {{tr}} AND {Open}"), "c.id")).Count,
-            ["supervised"] = 0, // task 053d: nothing under supervision here
             // change request 11.12.2026: the Kryetar i Zyrës Qendrore also gets "Të gjitha" (the whole country)
             ["all"] = (await Oracle(Open, "c.id")).Count,
             // task 054e: the closed cases of the Kryetar's scope (own office here)

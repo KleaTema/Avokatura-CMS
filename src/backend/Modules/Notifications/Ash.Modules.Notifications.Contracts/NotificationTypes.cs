@@ -62,11 +62,6 @@ public static class NotificationTypes
     /// <summary>Task 053c; NO LONGER SENT since task 053j — kept for rows already stored.</summary>
     public const string HandoffWithdrawn = "HANDOFF_WITHDRAWN";
 
-    /// <summary>Task 053d: the Monitor put a lawyer's cases or a case under the Kryetar's supervision.</summary>
-    public const string SupervisionAssigned = "SUPERVISION_ASSIGNED";
-
-    /// <summary>Task 053d: that supervision ended.</summary>
-    public const string SupervisionEnded = "SUPERVISION_ENDED";
 
     /// <summary>Feedback 26.11.2026 item 1: the assigner undid the user's assignment ("Anulo caktimin"), with the reason.</summary>
     public const string AssignmentRevoked = "ASSIGNMENT_REVOKED";
@@ -80,7 +75,7 @@ public static class NotificationTypes
     public static readonly IReadOnlyList<string> All =
     [
         CaseRerouted,
-        CaseHandedOff, HandoffWithdrawn, SupervisionAssigned, SupervisionEnded, AssignmentRevoked, AssignmentReturned,
+        CaseHandedOff, HandoffWithdrawn, AssignmentRevoked, AssignmentReturned,
         CaseRegistered, LawyerAssigned, LawyerRemoved, InstitutionCaseAssigned, AssistantAssigned, AssistantRemoved,
         JuristAssigned, JuristReplaced, InstitutionLinked, CaseDelegated, CaseUndelegated, PreviousLevelNotClosed,
         CaseClosed, DocumentInfected, DocumentScanFailed, DataMissing30D, DataMissing6M, HearingTomorrow,

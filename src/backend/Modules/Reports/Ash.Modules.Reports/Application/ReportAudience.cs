@@ -13,7 +13,7 @@ public enum ReportAudienceKind
     /// <summary>Monitor, Admin (report.view_all): every case.</summary>
     All,
 
-    /// <summary>Kryetar (report.view_office): own office + supervised + own assignments (053d).</summary>
+    /// <summary>Kryetar (report.view_office): own office + own assignments.</summary>
     Head,
 
     /// <summary>Institution user / jurist: every case of the institution (a ministry: its direct agencies too).</summary>
@@ -30,7 +30,7 @@ public enum ReportAudienceKind
 /// Task 053h (decisions F, P6/P9): who sees which cases in the reports and statistics — decided HERE ONLY, for both.
 /// <list type="bullet">
 /// <item>Monitor / Admin → all.</item>
-/// <item>Kryetar → own + office + supervised (the case list's scope, <see cref="CaseScopeSpec"/>, task 053d).</item>
+/// <item>Kryetar → own + office (the case list's scope, <see cref="CaseScopeSpec"/>, task 053d).</item>
 /// <item>Institution user and jurist → every case where the institution is a party or linked, whatever the lawyer;
 /// a ministry includes its direct agencies (one level, as Tabela 6 by ministry). TODO(client-q-ministry-scope).</item>
 /// <item>STATE_LAWYER → himself. Statistics count a case for him as PRIMARY at the measure's time. Reports: the cases
