@@ -126,6 +126,7 @@ public static class CasesModule
 		services.AddScoped<ICaseScope, CaseScope>();
 		services.AddScoped<GlobalSearchHandler>();
 		services.AddScoped<DashboardWidgets>();
+		services.AddScoped<CarriedWorkload>();
 		services.AddScoped<DashboardHandler>();
 		services.AddScheduledJob<DataReminderJob>();
 		services.AddScheduledJob<HearingReminderJob>();

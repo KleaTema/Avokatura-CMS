@@ -21,6 +21,7 @@ import {
   UserX,
   type LucideIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts'
 import { num, type DashboardItem, type DashboardWidget } from '../../features/dashboard/api'
@@ -28,6 +29,7 @@ import { sq } from '../../i18n/sq'
 import { isAppLink, listShapeOf, toneOf } from '../../lib/dashboard'
 import { formatDateTime, formatRelative } from '../../lib/dates'
 import { tokens } from '../../theme/tokens'
+import { CarriedDialog } from './CarriedDialog'
 import { DataTable, type DataColumn } from '../ui/DataTable'
 import { EmptyState } from '../ui/EmptyState'
 import { KpiCard } from '../ui/KpiCard'
@@ -296,6 +298,9 @@ interface Bar {
   value2: number
   link: string | null
   link2: string | null
+  /** change request 11.12.2026: the lawyer's open cases in other offices (not in the bar) */
+  carried: number
+  carriedLawyerId: string | null
 }
 
 /** Height per bar row: enough for the label and the value labels at the bar ends. */
@@ -309,6 +314,7 @@ const ROW = 36
  */
 export function ChartWidget({ widget, onRetry }: { widget: DashboardWidget; onRetry: () => void }) {
   const navigate = useNavigate()
+  const [carriedOf, setCarriedOf] = useState<Bar | null>(null)
   const title = titleOf(widget)
   if (widget.error) return <WidgetError title={title} onRetry={onRetry} />
   const byOffice = widget.code === 'allByOffice'
@@ -319,6 +325,8 @@ export function ChartWidget({ widget, onRetry }: { widget: DashboardWidget; onRe
     value2: num(i.value2) ?? 0,
     link: isAppLink(i.linkPath) ? i.linkPath : null,
     link2: isAppLink(i.link2Path) ? i.link2Path : isAppLink(i.linkPath) ? i.linkPath : null,
+    carried: num(i.carried) ?? 0,
+    carriedLawyerId: i.carriedLawyerId ?? null,
   }))
   const go = (link: string | null) => link && navigate(link)
   const ink = tokens.color.textPrimary
@@ -402,10 +410,21 @@ export function ChartWidget({ widget, onRetry }: { widget: DashboardWidget; onRe
                 ) : (
                   `${second.toLowerCase()} ${b.value2}`
                 )}
+                {b.carried > 0 && b.carriedLawyerId && (
+                  <>
+                    {', '}
+                    <Link component="button" type="button" underline="hover" sx={{ verticalAlign: 'baseline' }} onClick={() => setCarriedOf(b)}>
+                      {t.carried(b.carried)}
+                    </Link>
+                  </>
+                )}
               </Box>
             ))}
           </Box>
         </>
+      )}
+      {carriedOf?.carriedLawyerId && (
+        <CarriedDialog lawyerId={carriedOf.carriedLawyerId} lawyerName={carriedOf.label} onClose={() => setCarriedOf(null)} />
       )}
     </SectionCard>
   )

@@ -836,6 +836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/workload/{lawyerId}/carried": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCarriedWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -2921,6 +2937,12 @@ export interface components {
             page: components["schemas"]["ReportPageOfClosedCaseRow"];
             totals: null | components["schemas"]["ReportTotals"];
         };
+        CarriedCase: {
+            caseCode: string;
+            officeName: string;
+            courtName: string;
+            role: string;
+        };
         CaseCategoryResponse: {
             code: string;
             name: string;
@@ -3375,6 +3397,10 @@ export interface components {
             caseCode?: null | string;
             courtName?: null | string;
             status?: null | string;
+            /** Format: int64 */
+            carried?: null | number | string;
+            /** Format: uuid */
+            carriedLawyerId?: null | string;
         };
         DashboardResponse: {
             widgets: components["schemas"]["DashboardWidget"][];
@@ -6775,6 +6801,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
+    ListCarriedWorkload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lawyerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarriedCase"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

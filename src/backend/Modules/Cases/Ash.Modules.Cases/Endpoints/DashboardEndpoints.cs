@@ -1,3 +1,4 @@
+using Ash.AspNetCore.Http;
 using Ash.Modules.Cases.Application.Dashboard;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -15,6 +16,18 @@ public static class DashboardEndpoints
             .RequireAuthorization()
             .Produces<DashboardResponse>()
             .WithName("GetDashboard");
+
+        // change request 11.12.2026: the summary of a lawyer's cases in other offices (the workload chart's "carried")
+        endpoints.MapGet("/api/dashboard/workload/{lawyerId:guid}/carried",
+                async (Guid lawyerId, CarriedWorkload carried, CancellationToken ct) =>
+                {
+                    var result = await carried.ListAsync(lawyerId, ct);
+                    return result.IsSuccess ? Results.Ok(result.Value) : result.Error!.ToProblem();
+                })
+            .RequireAuthorization()
+            .Produces<IReadOnlyList<CarriedCase>>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("ListCarriedWorkload");
         return endpoints;
     }
 }

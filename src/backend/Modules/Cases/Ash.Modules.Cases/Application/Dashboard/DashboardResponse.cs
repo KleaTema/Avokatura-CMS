@@ -41,4 +41,9 @@ public sealed record DashboardItem(
     string? Link2Path = null,
     string? CaseCode = null,
     string? CourtName = null,
-    string? Status = null);
+    string? Status = null,
+    // change request 11.12.2026 ("Ngarkesa e avokatëve"): a lawyer's open cases in OTHER offices, and the summary that
+    // lists exactly them (GET /api/dashboard/workload/{CarriedLawyerId}/carried); not in Value / Value2, which are the
+    // office's own cases (its list)
+    long? Carried = null,
+    Guid? CarriedLawyerId = null);

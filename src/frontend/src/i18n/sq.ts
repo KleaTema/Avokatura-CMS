@@ -98,6 +98,12 @@ export const sq = {
     open: 'Të hapura',
     closed: 'Të mbyllura',
     chartTable: 'Të dhënat e grafikut',
+    /** Change request 11.12.2026: a lawyer's open cases in other offices (summary only, no case page). */
+    carried: (n: number) => `+${n} në zyra të tjera`,
+    carriedTitle: (lawyer: string) => `${lawyer}: çështje në zyra të tjera`,
+    carriedHint: 'Çështjet i përkasin zyrave të tjera: këtu shfaqet vetëm përmbledhja.',
+    carriedColumns: { code: 'Kodi', office: 'Zyra pronare', court: 'Gjykata', role: 'Roli' },
+    carriedRoles: { PRIMARY_LAWYER: 'Avokat primar', SECONDARY_LAWYER: 'Avokat sekondar' } as Record<string, string>,
   },
   ui: {
     viewAll: 'Shiko të gjitha',

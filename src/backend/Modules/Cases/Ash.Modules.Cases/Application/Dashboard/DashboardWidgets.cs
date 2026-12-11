@@ -26,6 +26,7 @@ internal sealed partial class DashboardWidgets(
     IInstitutionDirectory institutions,
     IAdminOverview admin,
     IDocumentService documents,
+    CarriedWorkload carried,
     ICurrentUser user)
 {
     public const int ListSize = 8;
@@ -165,13 +166,19 @@ internal sealed partial class DashboardWidgets(
         var lawyers = user.OfficeId is { } office ? await officeLawyers.ListAsync(office, includeSelf: false, ct) : [];
         var ids = counts.Select(x => (long)x.UserId).Concat(lawyers.Select(l => l.UserId)).Distinct().ToList();
         var refs = await users.GetRefsAsync(ids, ct);
+        // the office's own lawyers also carry cases of other offices (change request 11.12.2026)
+        var elsewhere = user.OfficeId is { } own
+            ? await carried.CountsAsync(lawyers.Select(l => l.UserId).ToList(), (ushort)own, ct)
+            : [];
         var items = ids
             .Where(refs.ContainsKey)
             .Select(id =>
             {
                 long Of(string role) => counts.Where(x => x.UserId == id && x.CaseRole == role).Sum(x => (long)x.Count);
+                var away = elsewhere.GetValueOrDefault(id);
                 return new DashboardItem(refs[id].Name, Value: Of(CaseAssignmentRow.PrimaryLawyer), Value2: Of(CaseAssignmentRow.SecondaryLawyer),
-                    LinkPath: Link(CaseListTab.Office, ("lawyer", refs[id].PublicId.ToString())));
+                    LinkPath: Link(CaseListTab.Office, ("lawyer", refs[id].PublicId.ToString())),
+                    Carried: away > 0 ? away : null, CarriedLawyerId: away > 0 ? refs[id].PublicId : null);
             })
             .OrderByDescending(i => i.Value + i.Value2)
             .ThenBy(i => i.Label, OfficeLawyers.NameOrder)
