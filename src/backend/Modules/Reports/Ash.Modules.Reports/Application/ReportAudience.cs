@@ -10,10 +10,13 @@ namespace Ash.Modules.Reports.Application;
 /// <summary>What kind of reader a user is for the reports (Tabela 1/3) and the statistics (Tabela 5/6).</summary>
 public enum ReportAudienceKind
 {
-    /// <summary>Monitor, Admin (report.view_all): every case.</summary>
+    /// <summary>Monitor, Admin (report.view_all) and the Kryetar i Zyrës Qendrore: every case.</summary>
     All,
 
-    /// <summary>Kryetar (report.view_office): own office + own assignments.</summary>
+    /// <summary>
+    /// A local Kryetar (report.view_office): ONLY the own office's cases — "Zyra = zyra pronare e çështjes" (change request
+    /// 11.12.2026); the own assignments in other offices are not in it.
+    /// </summary>
     Head,
 
     /// <summary>Institution user / jurist: every case of the institution (a ministry: its direct agencies too).</summary>
@@ -29,8 +32,9 @@ public enum ReportAudienceKind
 /// <summary>
 /// Task 053h (decisions F, P6/P9): who sees which cases in the reports and statistics — decided HERE ONLY, for both.
 /// <list type="bullet">
-/// <item>Monitor / Admin → all.</item>
-/// <item>Kryetar → own + office (the case list's scope, <see cref="CaseScopeSpec"/>, task 053d).</item>
+/// <item>Monitor / Admin and the Kryetar i Zyrës Qendrore → all.</item>
+/// <item>A local Kryetar → the cases OWNED by the own office (cases.office_id), whatever the lawyer's office; a lawyer
+/// filter gives that lawyer's numbers within the office. A lawyer's full numbers: the lawyer and the central head.</item>
 /// <item>Institution user and jurist → every case where the institution is a party or linked, whatever the lawyer;
 /// a ministry includes its direct agencies (one level, as Tabela 6 by ministry). TODO(client-q-ministry-scope).</item>
 /// <item>STATE_LAWYER → himself. Statistics count a case for him as PRIMARY at the measure's time. Reports: the cases
@@ -46,8 +50,7 @@ public sealed record ReportAudience(
     long? OfficeId,
     long? InstitutionId,
     bool InstitutionWithChildren,
-    IReadOnlyList<long> LawyerIds,
-    CaseScopeSpec? HeadScope)
+    IReadOnlyList<long> LawyerIds)
 {
     public const string StateLawyerRole = "STATE_LAWYER";
     public const string SecondaryLawyerRole = "SECONDARY_LAWYER";
@@ -73,7 +76,8 @@ public sealed record ReportAudience(
             case ReportAudienceKind.All:
                 return "TRUE";
             case ReportAudienceKind.Head:
-                return ReportScope.Sql(HeadScope!, p);
+                p.Add("aud_office", OfficeId);
+                return "(c.office_id = @aud_office)";
             case ReportAudienceKind.Institution:
                 p.Add("aud_inst", InstitutionId);
                 p.Add("aud_inst_children", InstitutionWithChildren ? 1 : 0);
@@ -114,7 +118,7 @@ public sealed record ReportAudience(
 }
 
 /// <summary>Builds the <see cref="ReportAudience"/> of the current user (once per request).</summary>
-public sealed class ReportAudienceResolver(ICurrentUser user, ICaseScope caseScope, ReportingDb db)
+public sealed class ReportAudienceResolver(ICurrentUser user, ReportingDb db)
 {
     private ReportAudience? _resolved;
 
@@ -137,17 +141,18 @@ public sealed class ReportAudienceResolver(ICurrentUser user, ICaseScope caseSco
     private async Task<ReportAudience?> BuildAsync(CancellationToken ct)
     {
         ReportAudience Make(ReportAudienceKind kind, IReadOnlyList<long>? lawyers = null, long? institution = null,
-            bool children = false, CaseScopeSpec? head = null) =>
-            new(kind, user.UserId, user.OfficeId, institution, children, lawyers ?? [], head);
+            bool children = false) =>
+            new(kind, user.UserId, user.OfficeId, institution, children, lawyers ?? []);
 
-        if (user.HasPermission("report.view_all"))
+        // the central head: every case, as the Monitor (change request 11.12.2026; ICurrentUser.IsCentralHead)
+        if (user.HasPermission("report.view_all") || user.IsCentralHead)
         {
             return Make(ReportAudienceKind.All);
         }
 
         if (user.HasPermission("report.view_office") && user.OfficeId is not null)
         {
-            return Make(ReportAudienceKind.Head, head: caseScope.Current());
+            return Make(ReportAudienceKind.Head);
         }
 
         var roles = user.Roles;

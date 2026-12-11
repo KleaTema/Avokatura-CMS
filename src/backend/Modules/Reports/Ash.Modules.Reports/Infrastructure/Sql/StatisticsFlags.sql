@@ -17,8 +17,6 @@
 --   @f_level, @f_court  NULL = every court; else the court level (code) / the court of the level (task 053h)
 --   @institution_id    NULL = Tabela 5; else Tabela 6: the institution is a non-deleted party or linked (active link)
 --   @with_children     1 = the institution is a ministry: its direct agencies count too (parent_institution_id, task 015)
---   @scope_head        NULL = no Kryetar scope; else that Kryetar's cases: @scope_office, own assignments
---   @scope_office      the Kryetar's office (with @scope_head)
 -- ---------------------------------------------------------------------------------------------------------------------
 base AS (
   SELECT live.* FROM live WHERE @use_snapshot = 0
@@ -41,11 +39,6 @@ scoped AS (
      AND (@f_level IS NULL OR b.court_id IN (SELECT fc.id FROM courts fc JOIN court_levels fl ON fl.id = fc.court_level_id
                                              WHERE fl.code = @f_level))
      AND (@f_court IS NULL OR b.court_id = @f_court)
-     -- the Kryetar's case scope: own office, own assignment
-     AND (@scope_head IS NULL
-          OR b.office_id = @scope_office
-          OR EXISTS (SELECT 1 FROM case_assignments sc WHERE sc.case_id = b.case_id AND sc.user_id = @scope_head AND sc.ended_at IS NULL
-                      AND sc.case_role IN ('PRIMARY_LAWYER', 'SECONDARY_LAWYER', 'LEGAL_ASSISTANT')))
      -- the institution user's / jurist's scope (task 053h): ReportAudience.InstitutionSql, put in by StatisticsSql
      AND (@scope_inst IS NULL OR /*INSTITUTION_SCOPE*/)
      AND (@institution_id IS NULL

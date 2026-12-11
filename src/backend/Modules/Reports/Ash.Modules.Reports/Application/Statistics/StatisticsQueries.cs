@@ -33,8 +33,7 @@ public sealed class StatisticsQueries(
         }
 
         var f = resolved.Value;
-        // a Kryetar's answer includes the own assignments: not cached (the key holds the id, not the assignments)
-        var cacheable = f.IsCurrentYear && f.ScopeHeadId is null;
+        var cacheable = f.IsCurrentYear;
         if (cacheable && cache.TryGetValue(f.CacheKey, out StatisticsResponse? cached) && cached is not null)
         {
             return cached;
@@ -226,8 +225,6 @@ public sealed class StatisticsQueries(
         p.Add("f_court", f.FilterCourtId);
         p.Add("institution_id", f.InstitutionId);
         p.Add("with_children", f.WithChildren ? 1 : 0);
-        p.Add("scope_head", f.ScopeHeadId);
-        p.Add("scope_office", f.ScopeOfficeId);
         return p;
     }
 
@@ -255,13 +252,6 @@ public sealed class StatisticsQueries(
         {
             texts.Add(new("Zyra", await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
                 "SELECT name FROM offices WHERE id = @id", new { id = office }, cancellationToken: ct)) ?? string.Empty));
-        }
-        else if (f.ScopeOfficeId is { } scopeOffice)
-        {
-            // the Kryetar's whole scope (task 053d): the office and their own
-            var name = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
-                "SELECT name FROM offices WHERE id = @id", new { id = scopeOffice }, cancellationToken: ct)) ?? string.Empty;
-            texts.Add(new("Zyra", $"{name} + çështjet në mbikëqyrje dhe të miat"));
         }
 
         if (f.LawyerId is { } lawyer)

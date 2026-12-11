@@ -129,8 +129,3 @@ public static class CaseScopeQuery
     }
 }
 
-/// <summary><see cref="ICaseScope"/> for other modules (the reports).</summary>
-internal sealed class CaseScope(ICurrentUser user) : ICaseScope
-{
-    public CaseScopeSpec Current() => CaseScopeQuery.For(user);
-}

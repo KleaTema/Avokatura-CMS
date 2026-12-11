@@ -31,6 +31,17 @@ vjetore. Çdo përkufizim është shkruar një herë të vetme në sistem (`Stat
   dhe Relatimin. Kolona "Aktive" (C-(D+E)) dhe totalet nuk ndryshojnë.
 - **Avokati** (filtri dhe "Në dorë"): për shifrat e çështjeve të hapura — avokati primar në fund të vitit (sot për vitin
   në vazhdim); për shifrat e çështjeve të mbyllura — avokati primar në momentin e mbylljes.
+- **Zyra = zyra pronare e çështjes** (kërkesa për ndryshim 11.12.2026). Filtri "Zyra" dhe ndarja sipas zyrave
+  përdorin zyrën që e ka çështjen (`cases.office_id`), jo zyrën e avokatit. Një caktim ndërzyrash (p.sh. një avokat i
+  Tiranës në një çështje të Durrësit) nuk e ndryshon zyrën e çështjes. *Shembull:* çështja e Durrësit me avokat nga
+  Tirana numërohet te Durrësi.
+- **Dy fusha shikimi** (kërkesa për ndryshim 11.12.2026):
+  - **Kryetari i një zyre vendore** sheh statistikat dhe raportet VETËM të çështjeve të zyrës së vet. Kur filtron sipas
+    një avokati (edhe të një zyre tjetër), sheh shifrat e atij avokati brenda kësaj zyre. Një zyrë tjetër → 403.
+  - **Shifrat e plota të një avokati** (në të gjitha zyrat) i shohin vetëm vetë avokati dhe **Kryetari i Zyrës
+    Qendrore** (si Monitoruesi, sheh të gjitha zyrat). *Shembull:* avokati i Tiranës me një çështje në Durrës — Kryetari
+    i Durrësit, me filtrin e këtij avokati, sheh vetëm çështjen e Durrësit; Kryetari i Zyrës Qendrore i sheh të dyja.
+  - Numri i çdo qelize është gjithmonë i barabartë me çështjet që lexuesi hap nga lista e saj (drill-down).
 
 ## Rregulla në pritje të konfirmimit (detyra 053o)
 

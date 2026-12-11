@@ -30,12 +30,6 @@ public sealed record CaseScopeSpec(
     public static readonly IReadOnlyList<string> LawyerRoles = [PrimaryLawyer, SecondaryLawyer, LegalAssistant];
 }
 
-public interface ICaseScope
-{
-    /// <summary>The current user's scope (see <see cref="CaseScopeSpec"/>).</summary>
-    CaseScopeSpec Current();
-}
-
 /// <summary>
 /// The shared case search (task 047; live search) as SQL for modules that query with SQL (the reports): <see cref="Sql"/>
 /// selects the matching case ids as a column named Value; it is self-contained (the search values are escaped literals,

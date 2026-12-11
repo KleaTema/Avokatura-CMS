@@ -17,8 +17,6 @@ public sealed record StatisticsFilter(
     DateTime YearEndUtc,
     DateTime PointUtc,
     bool IsCurrentYear,
-    long? ScopeHeadId = null,
-    long? ScopeOfficeId = null,
     IReadOnlyList<long>? LawyerSet = null,
     long? ScopeInstitutionId = null,
     bool ScopeInstitutionChildren = false,
@@ -33,7 +31,7 @@ public sealed record StatisticsFilter(
 
     /// <summary>The cache key of a current-year answer (scope already applied, so equal keys = equal answers).</summary>
     public string CacheKey =>
-        string.Join('|', "statistics", Year, Table, OfficeId, LawyerId, InstitutionId, WithChildren, ScopeHeadId, ScopeOfficeId,
+        string.Join('|', "statistics", Year, Table, OfficeId, LawyerId, InstitutionId, WithChildren,
             Lawyers is null ? "*" : string.Join(',', Lawyers.Order()), ScopeInstitutionId, ScopeInstitutionChildren,
             CourtLevelCode, FilterCourtId);
 }
@@ -43,7 +41,8 @@ public sealed record StatisticsFilter(
 /// <see cref="ReportAudience"/> (task 053h, decisions F, P6/P9 — the same rules as the reports):
 /// <list type="bullet">
 /// <item>Monitor / Admin: everything, any filter.</item>
-/// <item>Kryetar: own office + own assignments; the office filter only their own office.</item>
+/// <item>Kryetar i Zyrës Qendrore: as Monitor. A local Kryetar: the own office's cases only (the office filter is forced
+/// to it, another → 403); a lawyer filter = that lawyer's numbers within the office.</item>
 /// <item>Lawyer / assistant: the primary cases of their lawyers (himself / the current linked lawyers); the lawyer
 /// filter only one of them, another → 403.</item>
 /// <item>Institution user and jurist: Tabela 5 and 6 on the institution's cases (a ministry: with its direct agencies);
@@ -71,7 +70,7 @@ public sealed class StatisticsScope(
             return Error.Validation("statistics.table_invalid", "Tabela duhet të jetë 5 ose 6.");
         }
 
-        long? officeId = null, lawyerId = null, institutionId = null, scopeHead = null, scopeOffice = null;
+        long? officeId = null, lawyerId = null, institutionId = null;
         var withChildren = false;
         if (q.OfficeId is { } office)
         {
@@ -131,10 +130,8 @@ public sealed class StatisticsScope(
                     return Forbidden;
                 }
 
-                // task 053d: the Kryetar's whole case scope — the own office, the own
-                // assignments — as the case list (CaseScopeSpec); the office filter (own office only) narrows it
-                scopeHead = audience.UserId;
-                scopeOffice = audience.OfficeId;
+                // the own office's cases only ("Zyra = zyra pronare e çështjes"); a lawyer filter narrows within it
+                officeId = audience.OfficeId;
                 break;
             case ReportAudienceKind.Institution:
                 // Tabela 5 and 6 on the institution's cases only; the institution filter is fixed to it (a ministry
@@ -187,7 +184,7 @@ public sealed class StatisticsScope(
         var end = TiraneTime.StartOfDayUtc(new DateOnly(year + 1, 1, 1));
         var current = year == thisYear;
         return new StatisticsFilter(year, table, officeId, lawyerId, institutionId, withChildren, start, end,
-            current ? clock.UtcNow : end, current, scopeHead, scopeOffice, lawyerSet, scopeInstitution, scopeChildren,
+            current ? clock.UtcNow : end, current, lawyerSet, scopeInstitution, scopeChildren,
             string.IsNullOrWhiteSpace(q.CourtLevelCode) ? null : q.CourtLevelCode.Trim(), q.FilterCourtId);
     }
 }

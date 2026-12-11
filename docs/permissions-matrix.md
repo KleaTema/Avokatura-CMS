@@ -88,7 +88,8 @@ connection, and the API refuses its case chat (no `chat.case`, not a participant
 | Avokat primar | Where he is the primary at the measure's time (reports: also a current member). |
 | Avokat sekondar | Reports: the cases where he is a current member ("Roli im"). Statistics: 403 without the primar role. |
 | Ndihmës ligjor | The cases where his LINKED lawyers (assistant_lawyers, task 053e) are the primary at the measure's time. The lawyer filter is limited to them. |
-| Kryetari | His office and the cases where he holds a lawyer role (supervision removed 11.12.2026). |
+| Kryetari (local) | ONLY the cases owned by his office (`cases.office_id`), whatever the lawyer's office; a lawyer filter = that lawyer's numbers within the office; another office → 403 (change request 11.12.2026). |
+| Kryetari i Zyrës Qendrore | All, as the Monitor (a lawyer's full numbers: the lawyer and the central head). |
 | Monitoruesi, Administratori | All. |
 | Protokolli (Qendror, Vendor) | None. |
 | Institucioni, Juristi, Institucioni me delegim | EVERY case of the institution (a party or linked; a ministry also covers its direct agencies), whatever the lawyer (decision P6). |

@@ -484,12 +484,30 @@ public class StatisticsTests(MySqlFixture db) : IntegrationTest(db)
         var other = await PublicIdOf("offices", otherOffice);
         var tr = await PublicIdOf("offices", await Id("SELECT id FROM offices WHERE code = 'TR'"));
 
+        // the Kryetar i Zyrës Qendrore (kryetar@ heads the CENTRAL office TR): every office, as the Monitor
         using var kryetar = factory.CreateClient().AsUser("kryetar@ash.local");
-        (await kryetar.GetAsync($"{Stats}?year=2027&officeId={other}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        var own = await Get(kryetar, "year=2027");
-        own.GetProperty("filters").EnumerateArray().ShouldContain(f => f.GetProperty("label").GetString() == "Zyra");
-        Value(own, null, "total").ShouldBe(4);
+        (await kryetar.GetAsync($"{Stats}?year=2027&officeId={other}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await kryetar.GetAsync($"{Stats}?year=2027&officeId={tr}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // a LOCAL Kryetar (change request 11.12.2026): the same user once TR has no recorded head — the own office only,
+        // forced; another office → 403
+        var trId = await Id("SELECT id FROM offices WHERE code = 'TR'");
+        var trHead = await Scalar($"SELECT head_user_id FROM offices WHERE id = {trId}");
+        await Scalar($"UPDATE offices SET head_user_id = NULL WHERE id = {trId}");
+        try
+        {
+            await using var localFactory = Factory();
+            using var local = localFactory.CreateClient().AsUser("kryetar@ash.local");
+            (await local.GetAsync($"{Stats}?year=2027&officeId={other}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            var own = await Get(local, "year=2027");
+            own.GetProperty("filters").EnumerateArray().ShouldContain(f => f.GetProperty("label").GetString() == "Zyra");
+            Value(own, null, "total").ShouldBe(4);
+            (await local.GetAsync($"{Stats}?year=2027&officeId={tr}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+        finally
+        {
+            await Scalar("UPDATE offices SET head_user_id = @h WHERE id = @o", ("@h", trHead), ("@o", trId));
+        }
 
         using var lawyer = factory.CreateClient().AsUser("avokat1@ash.local");
         Value(await Get(lawyer, "year=2027"), null, "aktive").ShouldBe(1); // forced to their own cases (C)
