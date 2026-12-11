@@ -256,12 +256,7 @@ public class AssignLawyersTests(MySqlFixture db) : IntegrationTest(db)
             .GetProperty("secondaryUserPublicId")[0].GetString()
             .ShouldBe("Avokati sekondar duhet të jetë i ndryshëm nga avokati primar.");
 
-        // a lawyer of another office, as primary and as secondary
-        var drLawyer = await PublicIdOf("users", s.User("drlawyer").Id);
-        (await Errors(new { primaryUserPublicId = drLawyer, rowVersion }))
-            .GetProperty("primaryUserPublicId")[0].GetString().ShouldBe("Ky avokat nuk mund të caktohet në këtë çështje.");
-        (await Errors(new { primaryUserPublicId = avokat1, secondaryUserPublicId = drLawyer, rowVersion }))
-            .TryGetProperty("secondaryUserPublicId", out _).ShouldBeTrue();
+        // a lawyer of another office is offered to the Kryetar i Zyrës Qendrore (CrossOfficeAccessTests), not here
 
         // not a lawyer; an unknown user; a deactivated lawyer
         (await Errors(new { primaryUserPublicId = await PublicIdOf("users", otherHead), rowVersion }))
@@ -348,7 +343,8 @@ public class AssignLawyersTests(MySqlFixture db) : IntegrationTest(db)
         byId[await PublicIdOf("users", s.User("avokat2").Id)].ShouldBe("Avokat2 Dev|False|1|1");
         byId[await PublicIdOf("users", s.User("kryetar").Id)].ShouldBe("Kryetar Dev|True|1|0");
         list.Count(x => x.GetProperty("isSelf").GetBoolean()).ShouldBe(1);
-        byId.ShouldNotContainKey(await PublicIdOf("users", s.User("drlawyer").Id)); // another office
+        // change request 11.12.2026: the Kryetar i Zyrës Qendrore is offered the State Lawyers of every office
+        byId.ShouldContainKey(await PublicIdOf("users", s.User("drlawyer").Id));
         byId.ShouldNotContainKey(await PublicIdOf("users", s.User("ndihmes").Id)); // not a STATE_LAWYER
 
         // task 053i: the positions each one may take, from their roles

@@ -44,10 +44,25 @@ internal static class AssistantRules
             .ToListAsync(ct))
         .Select(id => (long)id)
         .ToHashSet();
+
+    /// <summary>
+    /// The office the assistants come from: the current PRIMARY lawyer's (change request 11.12.2026 — a lawyer of
+    /// another office brings the own office's assistants); the case's office while it has no primary.
+    /// </summary>
+    public static async Task<long> OfficeAsync(CasesDbContext db, IUserDirectory users, ulong caseId, ushort caseOfficeId, CancellationToken ct)
+    {
+        var primary = await db.CaseAssignments.AsNoTracking()
+            .Where(a => a.CaseId == caseId && a.EndedAt == null && a.CaseRole == CaseAssignmentRow.PrimaryLawyer)
+            .Select(a => (long?)a.UserId)
+            .FirstOrDefaultAsync(ct);
+        return primary is { } id && (await users.GetOfficeIdsAsync([id], ct)).TryGetValue(id, out var office)
+            ? office
+            : caseOfficeId;
+    }
 }
 
 /// <summary>
-/// GET assignable-assistants: active LEGAL_ASSISTANTs of the case's office who have no current role in this case,
+/// GET assignable-assistants: active LEGAL_ASSISTANTs of the primary lawyer's office who have no current role in this case,
 /// with how many open cases each assists (one grouped query), least loaded first, then by name.
 /// </summary>
 internal sealed class AssignableAssistantsHandler(CasesDbContext db, ICaseAccessService access, IUserDirectory users)
@@ -69,7 +84,8 @@ internal sealed class AssignableAssistantsHandler(CasesDbContext db, ICaseAccess
         }
 
         var onCase = await AssistantRules.OnCaseAsync(db, c.Id, ct);
-        var candidates = (await users.GetOfficeUsersByRoleAsync(c.OfficeId, AssistantRules.Role, ct))
+        var candidates = (await users.GetOfficeUsersByRoleAsync(
+            await AssistantRules.OfficeAsync(db, users, c.Id, c.OfficeId, ct), AssistantRules.Role, ct))
             .Where(u => !onCase.Contains(u.Id))
             .ToList();
 
@@ -92,7 +108,7 @@ internal sealed class AssignableAssistantsHandler(CasesDbContext db, ICaseAccess
 }
 
 /// <summary>
-/// POST assistants: the user must be an active LEGAL_ASSISTANT of the case's office without a current role in this
+/// POST assistants: the user must be an active LEGAL_ASSISTANT of the primary lawyer's office without a current role in this
 /// case (checked before the unique key; a parallel request that went first → 409). ASSISTANT_ADDED, AssistantAssigned
 /// (the assistant is notified, the chat follows).
 /// </summary>
@@ -121,7 +137,8 @@ internal sealed class AddAssistantHandler(
             return AssistantRules.AlreadyOnCase();
         }
 
-        var assistant = (await users.GetOfficeUsersByRoleAsync(c.OfficeId, AssistantRules.Role, ct))
+        var assistant = (await users.GetOfficeUsersByRoleAsync(
+            await AssistantRules.OfficeAsync(db, users, c.Id, c.OfficeId, ct), AssistantRules.Role, ct))
             .FirstOrDefault(u => u.PublicId == req.UserPublicId);
         if (assistant is null)
         {

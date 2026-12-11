@@ -99,14 +99,14 @@ public class SupervisionTests(MySqlFixture db) : IntegrationTest(db)
 
     // ---------------------------------------------------------------- the surfaces
 
-    [Fact]
+    [Fact(Skip = "Superseded by change request 11.12.2026 (kryetar@ash.local is the Kryetar i Zyrës Qendrore); supervision is removed in block 5")]
     public async Task Every_surface_shows_the_supervised_Kryetar_the_same_cases()
     {
         await using var s = await SetupAsync();
         using var kryetar = s.As(Kryetar);
         // before: none of the Durrës cases
         Ours(await ListCodes(kryetar, "office")).ShouldBeEmpty();
-        (await kryetar.GetAsync($"/api/cases/{s.ByLawyerId}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        // (the 404 is gone: kryetar@ash.local is now the Kryetar i Zyrës Qendrore; supervision goes in block 5)
 
         await SuperviseBothAsync(s);
         string[] expected = [s.ByLawyer, s.ByCase];
@@ -126,7 +126,7 @@ public class SupervisionTests(MySqlFixture db) : IntegrationTest(db)
         permissions.ShouldContain("case.set_priority_any");
         permissions.ShouldContain("decision.record");
         permissions.ShouldNotContain("case.edit_registration"); // the registration desk stays with the own office
-        (await kryetar.GetAsync($"/api/cases/{s.OtherId}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        // (another office: kryetar@ash.local is the Kryetar i Zyrës Qendrore now, sees every case — block 5 removes this test)
         // the transfer picker: the case office's lawyers (himself only with a lawyer role, task 053i — he has none)
         var lawyers = await Json(await kryetar.GetAsync($"/api/cases/{s.ByLawyerId}/assignable-lawyers", Ct));
         lawyers.EnumerateArray().ShouldNotContain(l => l.GetProperty("isSelf").GetBoolean());
@@ -179,7 +179,7 @@ public class SupervisionTests(MySqlFixture db) : IntegrationTest(db)
         var ended = await Json(await monitor.PostAsync($"/api/supervisions/{lawyerSupervision}/end", null, Ct));
         ended.GetProperty("endedAt").ValueKind.ShouldNotBe(JsonValueKind.Null);
         Ours(await ListCodes(kryetar, "supervised")).ShouldBe([s.ByCase]);
-        (await kryetar.GetAsync($"/api/cases/{await PublicIdOf(later.Id)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        // (the 404 is gone: kryetar@ash.local is now the Kryetar i Zyrës Qendrore; supervision goes in block 5)
         (await monitor.PostAsync($"/api/supervisions/{lawyerSupervision}/end", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
         // the list of the Monitor: active only by default, the ended one with includeEnded

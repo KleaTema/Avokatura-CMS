@@ -1,3 +1,4 @@
+using Ash.SharedKernel.Identity;
 using Ash.Modules.Audit.Contracts;
 using Ash.Modules.Identity.Infrastructure;
 using Ash.SharedKernel.Results;
@@ -108,7 +109,11 @@ public sealed class ResolveUserHandler(IdentityDbContext db, IMemoryCache cache,
                     WHERE ur.user_id = {user.Id} AND p.scope = 'SYSTEM'
                     """)
                 .ToListAsync(ct);
-            return (Roles: (IReadOnlyCollection<string>)roles, Permissions: (IReadOnlySet<string>)permissions.ToHashSet());
+            var officeType = user.OfficeId is null
+                ? null
+                : await db.Offices.AsNoTracking().Where(o => o.Id == user.OfficeId).Select(o => (string?)o.OfficeType).SingleOrDefaultAsync(ct);
+            return (Roles: (IReadOnlyCollection<string>)roles, Permissions: (IReadOnlySet<string>)permissions.ToHashSet(),
+                CentralHead: CentralHead.Is(roles, officeType));
         });
 
         var displayName = $"{user.FirstName} {user.LastName}".Trim();
@@ -119,7 +124,8 @@ public sealed class ResolveUserHandler(IdentityDbContext db, IMemoryCache cache,
         }
 
         return new ResolveUserResponse(
-            user.Id, user.PublicId, displayName, user.OfficeId, user.InstitutionId, access.Roles, access.Permissions);
+            user.Id, user.PublicId, displayName, user.OfficeId, user.InstitutionId, access.Roles, access.Permissions,
+            access.CentralHead);
     }
 
     private static Error Unknown() => Error.NotFound("user.unknown", "Përdoruesi nuk është i autorizuar.");

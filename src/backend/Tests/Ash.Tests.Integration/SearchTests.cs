@@ -86,11 +86,14 @@ public class SearchTests(MySqlFixture db) : IntegrationTest(db)
 
         var page = await Search(kryetar, "Hoxha");
 
-        var item = Items(page).ShouldHaveSingleItem(); // the Durrës case is another office's
-        Code(item).ShouldBe("2026-101010/1");
+        // change request 11.12.2026: the Kryetar i Zyrës Qendrore searches every office
+        Items(page).Select(Code).Order().ShouldBe(["2026-101010/1", "2026-202020/1"]);
+        using var avokat = factory.CreateClient().AsUser("avokat1@ash.local");
+        Items(await Search(avokat, "Hoxha")).ShouldBeEmpty(); // neither is avokat1's
+        var item = Items(page).Single(i => Code(i) == "2026-101010/1");
         item.GetProperty("matchedOn").GetString().ShouldBe("PARTY");
         item.GetProperty("snippet").GetString().ShouldBe("Pala: Petrit Hoxha");
-        page.GetProperty("totalApprox").GetInt32().ShouldBe(1);
+        page.GetProperty("totalApprox").GetInt32().ShouldBe(2);
         JsonAssert.NoNumericIds(page);
     }
 

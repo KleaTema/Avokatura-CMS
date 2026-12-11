@@ -44,7 +44,8 @@ public static class CaseScopeQuery
         }
 
         return new CaseScopeSpec(
-            user.HasPermission(ViewAllPermission),
+            // the Kryetar i Zyrës Qendrore sees and searches every case (change request 11.12.2026)
+            user.HasPermission(ViewAllPermission) || user.IsCentralHead,
             user.UserId,
             user.HasPermission(ViewOfficePermission) ? user.OfficeId : null,
             linked,

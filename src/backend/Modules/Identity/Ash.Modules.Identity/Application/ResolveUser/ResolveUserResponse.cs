@@ -7,4 +7,5 @@ public sealed record ResolveUserResponse(
     long? OfficeId,
     long? InstitutionId,
     IReadOnlyCollection<string> Roles,
-    IReadOnlySet<string> Permissions);
+    IReadOnlySet<string> Permissions,
+    bool IsCentralHead = false);

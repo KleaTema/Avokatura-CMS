@@ -133,7 +133,7 @@ export function AssignLawyerDialog({
               <Typography variant="caption" component="p" color="text.secondary">
                 {name === 'secondary' && o.publicId === primary?.publicId
                   ? t.sameAsPrimary
-                  : t.workload(Number(o.workload.activePrimary), Number(o.workload.activeSecondary))}
+                  : t.lawyerMeta(o.officeName, Number(o.workload.activePrimary), Number(o.workload.activeSecondary))}
               </Typography>
             </Box>
           )}
@@ -145,7 +145,11 @@ export function AssignLawyerDialog({
           helperText={
             errors[name]?.message ??
             (field.value
-              ? t.workload(Number(field.value.workload.activePrimary), Number(field.value.workload.activeSecondary))
+              ? t.lawyerMeta(
+                  field.value.officeName,
+                  Number(field.value.workload.activePrimary),
+                  Number(field.value.workload.activeSecondary),
+                )
               : undefined)
           }
         />

@@ -169,6 +169,7 @@ export function UsersPage() {
                       {u.roles.map((r) => (
                         <Chip key={r} size="small" label={roleName(r)} />
                       ))}
+                      {u.isCentralHead && <Chip size="small" color="primary" label={t.centralHead} />}
                     </Stack>
                   </TableCell>
                   <TableCell>

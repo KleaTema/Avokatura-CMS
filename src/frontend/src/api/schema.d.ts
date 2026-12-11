@@ -2844,6 +2844,7 @@ export interface components {
             workload: components["schemas"]["LawyerWorkload"];
             canBePrimary: boolean;
             canBeSecondary: boolean;
+            officeName?: null | string;
         };
         AssignJuristRequest: {
             /** Format: uuid */
@@ -4653,6 +4654,8 @@ export interface components {
             /** Format: int32 */
             currentAssignments: number | string;
             position: null | string;
+            /** @default false */
+            isCentralHead: boolean;
         };
         UserView: {
             /** Format: uuid */

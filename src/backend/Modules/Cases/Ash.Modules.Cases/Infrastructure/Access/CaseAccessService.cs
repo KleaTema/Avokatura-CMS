@@ -118,6 +118,10 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
         {
             roles.Add(CaseRoleCodes.OfficeHead);
         }
+        else if (user.IsCentralHead)
+        {
+            roles.Add(CaseRoleCodes.CentralHead);
+        }
         else if (user.HasPermission(CaseScopeQuery.ViewSupervisedPermission)
                  && await db.Cases.Where(x => x.Id == id).AnyAsync(CaseScopeQuery.Supervised(db, user.UserId), cancellationToken))
         {
@@ -246,6 +250,7 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
             && await db.Cases.Where(c => c.Id == id).AnyAsync(CaseScopeQuery.Supervised(db, user.UserId), cancellationToken);
         var canView = first.HasProfile
             || user.HasPermission(CaseScopeQuery.ViewAllPermission)
+            || user.IsCentralHead
             || (user.HasPermission(CaseScopeQuery.ViewOfficePermission) && user.OfficeId == first.OfficeId)
             || supervised
             || (first.RegisteredBy == userId && first.LifecycleStatus == CaseScopeQuery.RegisteredStatus)
@@ -354,13 +359,14 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
         }
 
         var hasLawyer = team.Any(a => a.CaseRole is CaseAssignmentRow.PrimaryLawyer or CaseAssignmentRow.SecondaryLawyer);
-        if ((user.OfficeId == officeId || supervised) && hasLawyer
+        if ((user.OfficeId == officeId || supervised || user.IsCentralHead) && hasLawyer
             && (user.HasPermission(AssignLawyerPermission) || user.HasPermission(TransferPermission)))
         {
             effective.Add(RevokeAssignmentPermission);
         }
 
-        if (user.OfficeId == officeId && status == Case.Registered && !returned
+        // the owning office's Kryetar, and the Kryetar i Zyrës Qendrore everywhere (change request 11.12.2026)
+        if ((user.OfficeId == officeId || user.IsCentralHead) && status == Case.Registered && !returned
             && team.All(a => a.CaseRole != CaseAssignmentRow.PrimaryLawyer) && user.HasPermission(AssignLawyerPermission))
         {
             effective.Add(ReturnToRegistryPermission);
@@ -450,7 +456,8 @@ public sealed class CaseAccessService(CasesDbContext db, ICurrentUser user, IRef
         // the Kryetar's actions apply on the own office's cases AND on the supervised ones (task 053d); the desk's
         // registration corrections stay with the own office (registeredOffice below)
         var registeredOffice = user.OfficeId == officeId;
-        var ownOffice = registeredOffice || supervised;
+        // the Kryetar i Zyrës Qendrore holds the head's rights on every case (change request 11.12.2026)
+        var ownOffice = registeredOffice || supervised || user.IsCentralHead;
         if (ownOffice && user.HasPermission(RecordDecisionOfficePermission))
         {
             effective.UnionWith(OfficeDecisionActions);

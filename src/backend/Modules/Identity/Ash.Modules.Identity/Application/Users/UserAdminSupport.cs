@@ -21,7 +21,9 @@ public sealed record UserResponse(
     DateTime? LastLoginAt,
     int CurrentAssignments,
     // Pozicioni, from the Organika import (task 053g; the phone was removed with client decision E)
-    string? Position);
+    string? Position,
+    // "Kryetar i Zyrës Qendrore" (change request 11.12.2026): CentralHead.Is — shown on the admin user page
+    bool IsCentralHead = false);
 
 /// <summary>Shared rules and helpers of the user administration use cases.</summary>
 public sealed class UserAdminSupport(
@@ -173,12 +175,13 @@ public sealed class UserAdminSupport(
         var roles = await RoleCodesAsync(user.Id, ct);
         var counts = await assignments.CountCurrentAsync([user.Id], ct);
         var office = await db.Offices.AsNoTracking().Where(o => o.Id == user.OfficeId)
-            .Select(o => new NamedRef(o.PublicId, o.Name)).FirstOrDefaultAsync(ct);
+            .Select(o => new { Ref = new NamedRef(o.PublicId, o.Name), o.OfficeType }).FirstOrDefaultAsync(ct);
         var institution = await db.Institutions.AsNoTracking().Where(i => i.Id == user.InstitutionId)
             .Select(i => new NamedRef(i.PublicId, i.Name)).FirstOrDefaultAsync(ct);
         return new UserResponse(
-            user.PublicId, user.Email, user.FirstName, user.LastName, office, institution, roles,
-            user.IsActive, user.LastLoginAt, counts.GetValueOrDefault(user.Id), user.Position);
+            user.PublicId, user.Email, user.FirstName, user.LastName, office?.Ref, institution, roles,
+            user.IsActive, user.LastLoginAt, counts.GetValueOrDefault(user.Id), user.Position,
+            CentralHead.Is(roles, office?.OfficeType));
     }
 
     /// <summary>

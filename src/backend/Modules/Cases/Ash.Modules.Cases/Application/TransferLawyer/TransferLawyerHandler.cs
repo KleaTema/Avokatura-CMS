@@ -88,7 +88,7 @@ internal sealed class TransferLawyerHandler(
         }
 
         // The new people: only those the picker offers for this case
-        var candidates = await lawyers.ListAsync(c.OfficeId, includeSelf: true, ct);
+        var candidates = await lawyers.ForCaseAsync(c.OfficeId, ct);
         var errors = new FieldErrors();
         LawyerCandidate? newPrimary = null;
         if (req.NewPrimaryUserPublicId is { } p)

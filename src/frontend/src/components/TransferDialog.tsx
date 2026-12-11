@@ -78,7 +78,7 @@ const SERVER_FIELDS: Record<string, Path<TransferValues>> = {
 
 const lawyerLabel = (x: AssignableLawyer) => (x.isSelf ? `${x.fullName} ${sq.cases.assign.self}` : x.fullName)
 const workload = (x: AssignableLawyer) =>
-  sq.cases.assign.workload(Number(x.workload.activePrimary), Number(x.workload.activeSecondary))
+  sq.cases.assign.lawyerMeta(x.officeName, Number(x.workload.activePrimary), Number(x.workload.activeSecondary))
 
 /**
  * The Kryetar changes the lawyers of an ACTIVE case (task 024): a new primary (or the secondary moves up), and/or the

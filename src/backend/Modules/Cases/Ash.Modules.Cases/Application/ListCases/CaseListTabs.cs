@@ -123,7 +123,9 @@ public static class CaseListTabs
             tabs.Add(CaseListTab.Closed);
         }
 
-        if (user.HasPermission(ViewAllPermission))
+        // change request 11.12.2026: the Kryetar i Zyrës Qendrore keeps the own office's tabs and gets "Të gjitha" (the
+        // whole country, with the office filter)
+        if (user.HasPermission(ViewAllPermission) || user.IsCentralHead)
         {
             tabs.Add(CaseListTab.All);
             if (!tabs.Contains(CaseListTab.Closed))
@@ -136,19 +138,20 @@ public static class CaseListTabs
     }
 
     /// <summary>
-    /// Monitor/Admin → all; Kryetar → unassigned when it has cases, else office; institution user → institution;
+    /// Kryetar (the central one too) → unassigned when it has cases, else office; Monitor/Admin → all; institution user → institution;
     /// Protokoll → registered; lawyer → mine.
     /// </summary>
     public static CaseListTab? Default(IReadOnlyList<CaseListTab> tabs, int unassignedCount)
     {
-        if (tabs.Contains(CaseListTab.All))
-        {
-            return CaseListTab.All;
-        }
-
+        // a Kryetar (the central one has "Të gjitha" too) starts on the own office
         if (tabs.Contains(CaseListTab.Unassigned))
         {
             return unassignedCount > 0 ? CaseListTab.Unassigned : CaseListTab.Office;
+        }
+
+        if (tabs.Contains(CaseListTab.All))
+        {
+            return CaseListTab.All;
         }
 
         foreach (var tab in new[] { CaseListTab.Institution, CaseListTab.Registered, CaseListTab.Mine })

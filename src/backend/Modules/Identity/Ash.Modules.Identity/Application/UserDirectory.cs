@@ -67,6 +67,21 @@ public sealed class UserDirectory(IdentityDbContext db) : IUserDirectory
             u => new UserRef(u.PublicId, u.FirstName + " " + u.LastName, u.InstitutionId is { } i ? i : null));
     }
 
+    public async Task<IReadOnlyDictionary<long, long>> GetOfficeIdsAsync(IReadOnlyCollection<long> userIds, CancellationToken ct = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<long, long>();
+        }
+
+        var ids = userIds.Select(id => (uint)id).Distinct().ToList();
+        var rows = await db.Users.AsNoTracking()
+            .Where(u => ids.Contains(u.Id) && u.OfficeId != null)
+            .Select(u => new { u.Id, u.OfficeId })
+            .ToListAsync(ct);
+        return rows.ToDictionary(u => (long)u.Id, u => (long)u.OfficeId!.Value);
+    }
+
     public async Task<IReadOnlyList<UserState>> GetStatesAsync(
         IReadOnlyCollection<long> userIds, IReadOnlyCollection<Guid> publicIds, CancellationToken ct = default)
     {

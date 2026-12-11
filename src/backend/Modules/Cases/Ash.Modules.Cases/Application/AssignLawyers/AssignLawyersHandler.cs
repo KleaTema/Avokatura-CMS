@@ -79,7 +79,7 @@ internal sealed class AssignLawyersHandler(
 
         // Only the people the picker offers for this case, each for the position their role allows (task 053i):
         // primary = STATE_LAWYER, secondary = SECONDARY_LAWYER (the Kryetar only when holding the role).
-        var candidates = await lawyers.ListAsync(c.OfficeId, includeSelf: true, ct);
+        var candidates = await lawyers.ForCaseAsync(c.OfficeId, ct);
         var primary = candidates.Find(x => x.PublicId == req.PrimaryUserPublicId);
         var secondary = req.SecondaryUserPublicId is { } s ? candidates.Find(x => x.PublicId == s) : null;
         var errors = new FieldErrors();

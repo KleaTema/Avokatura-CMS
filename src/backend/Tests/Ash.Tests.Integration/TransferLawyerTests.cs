@@ -360,9 +360,8 @@ public class TransferLawyerTests(MySqlFixture db) : IntegrationTest(db)
             .GetProperty("errors").GetProperty("secondary.userPublicId")[0].GetString()
             .ShouldBe("Avokati sekondar duhet të jetë i ndryshëm nga avokati primar.");
 
-        // people not offered for this case: another office, not a lawyer
-        (await BadRequest(new { newPrimaryUserPublicId = await PublicIdOf("users", s.Id("drlawyer")), rowVersion }))
-            .GetProperty("errors").TryGetProperty("newPrimaryUserPublicId", out _).ShouldBeTrue();
+        // people not offered for this case: not a lawyer (another office's lawyer: offered to the Kryetar i Zyrës
+        // Qendrore, change request 11.12.2026)
         (await BadRequest(new { secondary = new { action = "set", userPublicId = await PublicIdOf("users", s.Id("ndihmes")) }, rowVersion }))
             .GetProperty("errors").TryGetProperty("secondary.userPublicId", out _).ShouldBeTrue();
 

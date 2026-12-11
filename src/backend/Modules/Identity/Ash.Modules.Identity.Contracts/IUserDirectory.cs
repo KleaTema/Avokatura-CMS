@@ -49,6 +49,12 @@ public interface IUserDirectory
     Task<IReadOnlyDictionary<long, UserRef>> GetRefsAsync(IReadOnlyCollection<long> userIds, CancellationToken ct = default);
 
     /// <summary>
+    /// The current office (internal id) per internal user id, inactive users included; users without an office are
+    /// missing (change request 11.12.2026: a lawyer's office can differ from the case's).
+    /// </summary>
+    Task<IReadOnlyDictionary<long, long>> GetOfficeIdsAsync(IReadOnlyCollection<long> userIds, CancellationToken ct = default);
+
+    /// <summary>
     /// Users known by internal id or by public id (both lists in one query), with their active flag — e.g. the
     /// recipients of a notification (task 040: inactive users are skipped). Unknown ids are simply missing.
     /// </summary>

@@ -21,6 +21,9 @@ public static class CaseRoleCodes
     // the access basis
     public const string OfficeHead = "OFFICE_HEAD";
     public const string SupervisingHead = "SUPERVISING_HEAD";
+
+    /// <summary>"Kryetar i Zyrës Qendrore" on a case of another office (change request 11.12.2026).</summary>
+    public const string CentralHead = "CENTRAL_HEAD";
     public const string Monitor = "MONITOR";
     public const string InstitutionMonitoring = "INSTITUTION_MONITORING";
     public const string Admin = "ADMIN";
@@ -29,6 +32,6 @@ public static class CaseRoleCodes
     public static readonly IReadOnlyList<string> Order =
     [
         PrimaryLawyer, SecondaryLawyer, LegalAssistant, InstitutionJurist, InstitutionDelegated, Registrar,
-        RegistrarLocal, OfficeHead, SupervisingHead, Monitor, InstitutionMonitoring, Admin, EarlierLevel,
+        RegistrarLocal, OfficeHead, CentralHead, SupervisingHead, Monitor, InstitutionMonitoring, Admin, EarlierLevel,
     ];
 }

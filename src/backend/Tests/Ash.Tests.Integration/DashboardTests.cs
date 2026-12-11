@@ -133,7 +133,7 @@ public class DashboardTests(MySqlFixture db) : IntegrationTest(db)
 
     [Theory]
     [InlineData("protokoll@ash.local", "registeredToday,registeredWaiting,myRegistrations", true)]
-    [InlineData("kryetar@ash.local", "unassigned,officeMissingData30,officeHearingOverdue,officeDecisionPending,officeWorkload,officeHearingsThisWeek,supervisedOpen,supervisedHearingOverdue", true)]
+    [InlineData("kryetar@ash.local", "unassigned,officeMissingData30,officeHearingOverdue,officeDecisionPending,officeWorkload,officeHearingsThisWeek,supervisedOpen,supervisedHearingOverdue,allHearingsThisWeek,allMissingData6m,allDecisionPending,allByOffice", true)]
     [InlineData("avokat1@ash.local", "mineOpen,mineHearingOverdue,mineMissingData30,mineDecisionPending,mineHearingsThisWeek,mineActivity", true)]
     [InlineData("institucion@ash.local", "institutionLinked,institutionDelegated,institutionNoJurist,institutionUpcoming", true)]
     // the seed gives the jurist no overdue hearing: some of its numbers are 0

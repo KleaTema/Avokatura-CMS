@@ -33,6 +33,17 @@ internal sealed class FilterOptionsHandler(IOfficeDirectory offices, IUserDirect
             return Sorted(active.Select(o => new FilterOffice(o.PublicId, o.Name)), lawyers);
         }
 
+        // the Kryetar i Zyrës Qendrore: every office, and the same people as the picker (change request 11.12.2026)
+        if (user.IsCentralHead && user.OfficeId is { } centralOffice)
+        {
+            var active = await offices.ListActiveAsync(ct);
+            var publicIdOf = active.ToDictionary(o => o.Id, o => o.PublicId);
+            var lawyers = (await officeLawyers.ForCaseAsync(centralOffice, ct))
+                .Where(l => l.OfficeId is { } office && publicIdOf.ContainsKey(office))
+                .Select(l => new FilterLawyer(l.PublicId, l.FullName, publicIdOf[l.OfficeId!.Value]));
+            return Sorted(active.Select(o => new FilterOffice(o.PublicId, o.Name)), lawyers);
+        }
+
         if (user.HasPermission(CaseScopeQuery.ViewOfficePermission) && user.OfficeId is { } officeId)
         {
             var own = (await offices.ListActiveAsync(ct)).SingleOrDefault(o => o.Id == officeId);

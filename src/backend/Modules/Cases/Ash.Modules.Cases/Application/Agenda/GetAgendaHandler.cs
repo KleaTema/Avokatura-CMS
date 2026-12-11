@@ -65,7 +65,8 @@ internal sealed class GetAgendaHandler(
             return errors.ToError(InvalidMessage);
         }
 
-        var scope = user.HasPermission(CaseScopeQuery.ViewAllPermission) ? AgendaScope.All
+        // the Kryetar i Zyrës Qendrore: any office and lawyer, the own office when no filter (change request 11.12.2026)
+        var scope = user.HasPermission(CaseScopeQuery.ViewAllPermission) || user.IsCentralHead ? AgendaScope.All
             : user.HasPermission(CaseScopeQuery.ViewOfficePermission) && user.OfficeId is not null ? AgendaScope.Office
             : AgendaScope.Own;
 
@@ -86,6 +87,11 @@ internal sealed class GetAgendaHandler(
             }
 
             officeId = (ushort)id.Value;
+        }
+
+        if (officeId is null && query.LawyerId is null && user.IsCentralHead && user.OfficeId is { } own)
+        {
+            officeId = (ushort)own;
         }
 
         uint? lawyerUserId = null;

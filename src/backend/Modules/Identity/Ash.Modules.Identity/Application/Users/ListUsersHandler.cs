@@ -1,3 +1,4 @@
+using Ash.SharedKernel.Identity;
 using Ash.Infrastructure.Persistence;
 using Ash.Modules.Cases.Contracts;
 using Ash.Modules.Identity.Application.GetMe;
@@ -73,17 +74,21 @@ public sealed class ListUsersHandler(IdentityDbContext db, ParallelReads paralle
                            select new { ur.UserId, r.Code }).ToListAsync(ct);
         var officeIds = rows.Where(u => u.OfficeId != null).Select(u => u.OfficeId!.Value).Distinct().ToList();
         var offices = await db.Offices.AsNoTracking().Where(o => officeIds.Contains(o.Id))
-            .ToDictionaryAsync(o => o.Id, o => new NamedRef(o.PublicId, o.Name), ct);
+            .ToDictionaryAsync(o => o.Id, o => new { Ref = new NamedRef(o.PublicId, o.Name), o.OfficeType }, ct);
         var institutionIds = rows.Where(u => u.InstitutionId != null).Select(u => u.InstitutionId!.Value).Distinct().ToList();
         var institutions = await db.Institutions.AsNoTracking().Where(i => institutionIds.Contains(i.Id))
             .ToDictionaryAsync(i => i.Id, i => new NamedRef(i.PublicId, i.Name), ct);
 
-        var items = rows.Select(u => new UserResponse(
-            u.PublicId, u.Email, u.FirstName, u.LastName,
-            u.OfficeId is { } o ? offices.GetValueOrDefault(o) : null,
-            u.InstitutionId is { } i ? institutions.GetValueOrDefault(i) : null,
-            roles.Where(r => r.UserId == u.Id).Select(r => r.Code).ToList(),
-            u.IsActive, u.LastLoginAt, counts.GetValueOrDefault(u.Id), u.Position)).ToList();
+        var items = rows.Select(u =>
+        {
+            var office = u.OfficeId is { } o ? offices.GetValueOrDefault(o) : null;
+            var codes = roles.Where(r => r.UserId == u.Id).Select(r => r.Code).ToList();
+            return new UserResponse(
+                u.PublicId, u.Email, u.FirstName, u.LastName, office?.Ref,
+                u.InstitutionId is { } i ? institutions.GetValueOrDefault(i) : null,
+                codes, u.IsActive, u.LastLoginAt, counts.GetValueOrDefault(u.Id), u.Position,
+                CentralHead.Is(codes, office?.OfficeType));
+        }).ToList();
 
         var next = hasMore ? Cursor.Encode(string.Empty, rows[^1].Id) : null;
         return new KeysetPage<UserResponse>(items, next, await total);

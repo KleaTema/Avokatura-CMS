@@ -1,3 +1,4 @@
+using Ash.Modules.Identity.Contracts;
 using Ash.Modules.Cases.Contracts;
 using Ash.Modules.Cases.Infrastructure;
 using Ash.Modules.Cases.Infrastructure.Access;
@@ -12,7 +13,7 @@ namespace Ash.Modules.Cases.Application.AssignLawyers;
 /// No view → 404; neither case.assign_lawyer (REGISTERED) nor case.transfer (ACTIVE) in the case's effective
 /// permissions → 403.
 /// </summary>
-internal sealed class AssignableLawyersHandler(CasesDbContext db, ICaseAccessService access, OfficeLawyers lawyers)
+internal sealed class AssignableLawyersHandler(CasesDbContext db, ICaseAccessService access, OfficeLawyers lawyers, IOfficeDirectory offices)
 {
     public async Task<Result<IReadOnlyList<AssignableLawyer>>> Handle(Guid casePublicId, CancellationToken ct)
     {
@@ -32,12 +33,13 @@ internal sealed class AssignableLawyersHandler(CasesDbContext db, ICaseAccessSer
             return AssignLawyersHandler.Forbidden();
         }
 
-        var candidates = await lawyers.ListAsync(c.OfficeId, includeSelf: true, ct);
+        var candidates = await lawyers.ForCaseAsync(c.OfficeId, ct);
         var workload = await lawyers.WorkloadAsync(candidates.Select(x => x.UserId).ToList(), ct);
+        var names = (await offices.ListActiveAsync(ct)).ToDictionary(o => o.Id, o => o.Name);
         var none = new LawyerWorkload(0, 0);
         return candidates
             .Select(x => new AssignableLawyer(x.PublicId, x.FullName, x.IsSelf, workload.GetValueOrDefault(x.UserId, none),
-                x.CanBePrimary, x.CanBeSecondary))
+                x.CanBePrimary, x.CanBeSecondary, x.OfficeId is { } o ? names.GetValueOrDefault(o) : null))
             .OrderBy(x => x.Workload.ActivePrimary)
             .ThenBy(x => x.FullName, OfficeLawyers.NameOrder)
             .ToList();

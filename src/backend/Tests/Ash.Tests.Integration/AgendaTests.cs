@@ -230,7 +230,7 @@ public class AgendaTests(MySqlFixture db) : IntegrationTest(db)
 
         (await Ids(await Agenda(client, $"{Week}&lawyerId={s.Avokat2}"))).ShouldBe([s.D1, s.E1]);
         (await Ids(await Agenda(client, $"{Week}&officeId={s.TrPublic}"))).ShouldBe([s.A1, s.B1, s.D1, s.E1, s.CHeld]);
-        (await client.GetAsync($"/api/agenda?{Week}&officeId={s.DrPublic}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.GetAsync($"/api/agenda?{Week}&officeId={s.DrPublic}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK); // the Kryetar i Zyrës Qendrore: any office
     }
 
     [Fact]

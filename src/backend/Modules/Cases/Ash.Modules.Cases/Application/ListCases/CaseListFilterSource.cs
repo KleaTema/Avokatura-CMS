@@ -87,7 +87,8 @@ internal sealed class CaseListFilterSource(
         var institutionInfos = await institutions.GetByIdsAsync(institutionIds.Select(i => (long)i).ToList(), ct);
 
         // the office only for who sees every office (the Monitor), the lawyer for the Kryetar too (task 031)
-        var byOffice = user.HasPermission("case.view_all");
+        // the Kryetar i Zyrës Qendrore filters "Të gjitha" by office too (change request 11.12.2026)
+        var byOffice = user.HasPermission("case.view_all") || user.IsCentralHead;
         var byLawyer = byOffice || user.HasPermission("case.view_office");
 
         // the keys are the case list page's URL parameters (the dashboard links use them); the page maps them to the

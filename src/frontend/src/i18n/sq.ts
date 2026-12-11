@@ -867,6 +867,8 @@ export const sq = {
     },
     active: 'Aktiv',
     inactive: 'Joaktiv',
+    /** Change request 11.12.2026: the OFFICE_HEAD of the CENTRAL office (derived, never granted). */
+    centralHead: 'Kryetar i Zyrës Qendrore',
     neverLoggedIn: 'Asnjëherë',
     // change request 10.12.2026: edit a user (name, e-mail, office)
     edit: {
@@ -991,6 +993,9 @@ export const sq = {
       priority: 'Prioriteti',
       self: '(Unë)',
       workload: (primary: number, secondary: number) => `${primary} primare · ${secondary} sekondare`,
+      /** Change request 11.12.2026: the lawyer's own office before the workload (it can differ from the case's). */
+      lawyerMeta: (office: string | null | undefined, primary: number, secondary: number) =>
+        `${office ? `${office} · ` : ''}${primary} primare · ${secondary} sekondare`,
       sameAsPrimary: 'Është avokati primar',
       primaryRequired: 'Zgjidhni avokatin primar.',
       noLawyers: 'Nuk ka avokatë që mund të caktohen në këtë çështje.',
@@ -1089,6 +1094,7 @@ export const sq = {
         REGISTRAR: 'Regjistruesi (Protokoll Qendror)',
         REGISTRAR_LOCAL: 'Regjistruesi (Protokoll Vendor)',
         OFFICE_HEAD: 'Kryetar i zyrës',
+        CENTRAL_HEAD: 'Kryetar i Zyrës Qendrore',
         SUPERVISING_HEAD: 'Kryetar mbikëqyrës',
         MONITOR: 'Monitorues',
         INSTITUTION_MONITORING: 'Institucion monitorues',
