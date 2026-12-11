@@ -875,6 +875,9 @@ export const sq = {
       button: 'Ndrysho',
       title: (name: string) => `Ndrysho përdoruesin — ${name}`,
       officeHint: 'Çështjet e regjistruara më parë e ruajnë zyrën e tyre. Ndryshimi regjistrohet në auditim.',
+      /** Change request 11.12.2026: moving a user who holds assignments. */
+      carried: (n: number) =>
+        `${n === 1 ? 'Përdoruesi mban 1 caktim aktiv' : `Përdoruesi mban ${n} caktime aktive`}. Caktimet nuk ndryshojnë dhe çështjet e ruajnë zyrën e tyre; caktimet në zyra të tjera i menaxhon vetëm Kryetari i Zyrës Qendrore.`,
       localOfficeHint: 'Protokolli Vendor zhvendoset vetëm në një Zyrë Vendore.',
       institution: 'Institucioni (nuk ndryshohet këtu)',
     },

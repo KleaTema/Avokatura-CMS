@@ -170,6 +170,10 @@ public sealed class UserAdminSupport(
             FOR UPDATE
             """).ToListAsync(ct);
 
+    /// <summary>The user's current case assignments (any role).</summary>
+    public async Task<int> CurrentAssignmentsAsync(uint userId, CancellationToken ct) =>
+        (await assignments.CountCurrentAsync([userId], ct)).GetValueOrDefault(userId);
+
     public async Task<UserResponse> ToResponseAsync(UserRecord user, CancellationToken ct)
     {
         var roles = await RoleCodesAsync(user.Id, ct);

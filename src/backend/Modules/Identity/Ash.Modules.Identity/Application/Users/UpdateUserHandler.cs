@@ -69,9 +69,13 @@ public sealed class UpdateUserHandler(IdentityDbContext db, UserAdminSupport sup
         user.InstitutionId = org.Value.InstitutionId;
         await db.SaveChangesAsync(ct);
 
+        // change request 11.12.2026: a moved user keeps every assignment (nothing ends here); the audit says how many
+        // were carried to the new office
+        int? carried = oldValues.Office != user.OfficeId ? await support.CurrentAssignmentsAsync(user.Id, ct) : null;
         support.AuditChange(user.Id, "USER_UPDATED", oldValues, new
         {
-            user.Email, user.FirstName, user.LastName, Office = user.OfficeId, Institution = user.InstitutionId
+            user.Email, user.FirstName, user.LastName, Office = user.OfficeId, Institution = user.InstitutionId,
+            CarriedAssignments = carried,
         });
         support.InvalidateAccess(user.Id);
         return await support.ToResponseAsync(user, ct);

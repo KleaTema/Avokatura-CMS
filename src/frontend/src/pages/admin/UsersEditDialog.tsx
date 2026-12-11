@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material'
 import { useState } from 'react'
-import { Controller, useForm, type Path } from 'react-hook-form'
+import { Controller, useForm, useWatch, type Path } from 'react-hook-form'
 import { z } from 'zod'
 import { OptionPicker } from '../../components/OptionPicker'
 import { useAdminOffices, useUpdateUser, type AdminUser } from '../../features/admin/api'
@@ -82,6 +82,7 @@ export function UsersEditDialog({ user, onClose }: { user: AdminUser; onClose: (
     }
   })
 
+  const officeId = useWatch({ control, name: 'officeId' })
   // active offices, plus the current one; a Protokoll Vendor: only the Zyra Vendore
   const officeOptions = (offices.data ?? [])
     .filter((o) => o.isActive || o.publicId === user.office?.publicId)
@@ -131,6 +132,10 @@ export function UsersEditDialog({ user, onClose }: { user: AdminUser; onClose: (
               />
             ) : (
               <TextField label={t.edit.institution} value={user.institution?.name ?? ''} slotProps={{ input: { readOnly: true } }} />
+            )}
+            {/* change request 11.12.2026: a move keeps every assignment */}
+            {isOfficeUser && officeId !== (user.office?.publicId ?? '') && Number(user.currentAssignments) > 0 && (
+              <Alert severity="info">{t.edit.carried(Number(user.currentAssignments))}</Alert>
             )}
           </Stack>
         </DialogContent>
