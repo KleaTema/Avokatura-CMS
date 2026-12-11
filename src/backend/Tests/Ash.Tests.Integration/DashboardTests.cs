@@ -382,32 +382,36 @@ public static class DashboardTiming
 {
     public static readonly TimeSpan Limit = TimeSpan.FromMilliseconds(500);
 
-    public static async Task AssertFastAsync(AshApiFactory factory, int cases, ITestOutputHelper? output, CancellationToken ct)
+    /// <summary>
+    /// Every user's dashboard COLD (the widget cache emptied before each request): <see cref="PerfProbe.Warmups"/>
+    /// warm-ups, <see cref="PerfProbe.Runs"/> measured; p95 under <see cref="Limit"/>. kryetar@ is the Kryetar i Zyrës
+    /// Qendrore (office + country-wide widgets); <paramref name="localHead"/> a LOCAL Kryetar when the seed has one.
+    /// </summary>
+    public static async Task AssertFastAsync(AshApiFactory factory, int cases, ITestOutputHelper? output, CancellationToken ct,
+        string? localHead = null)
     {
         await using (factory)
         {
-            using (var warm = factory.CreateClient().AsUser("protokoll@ash.local"))
+            var users = new List<string> { "kryetar@ash.local", "avokat1@ash.local", "monitor@ash.local" };
+            if (localHead is not null)
             {
-                (await warm.GetAsync("/api/dashboard", ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+                users.Insert(1, localHead);
             }
 
-            var timings = new List<(string User, long Ms)>();
-            foreach (var email in new[] { "kryetar@ash.local", "avokat1@ash.local", "monitor@ash.local" })
+            var timings = new List<(string User, PerfProbe.Timing Timing)>();
+            foreach (var email in users)
             {
                 using var client = factory.CreateClient().AsUser(email);
-                var watch = Stopwatch.StartNew();
-                var response = await client.GetAsync("/api/dashboard", ct);
-                watch.Stop();
-                response.StatusCode.ShouldBe(HttpStatusCode.OK);
-                var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+                var body = await client.GetFromJsonAsync<JsonElement>("/api/dashboard", ct);
                 var failed = body.GetProperty("widgets").EnumerateArray()
                     .Where(w => w.TryGetProperty("error", out var e) && e.ValueKind != JsonValueKind.Null).ToList();
                 failed.ShouldBeEmpty(email);
-                timings.Add((email, watch.ElapsedMilliseconds));
+                timings.Add((email, await PerfProbe.MeasureAsync(client, "/api/dashboard", ct, () => PerfProbe.ClearCache(factory.Services))));
             }
 
-            output?.WriteLine($"GET /api/dashboard with {cases:N0} cases: " + string.Join(", ", timings.Select(t => $"{t.User} {t.Ms} ms")));
-            timings.ShouldAllBe(t => t.Ms < Limit.TotalMilliseconds, string.Join(", ", timings.Select(t => $"{t.User} {t.Ms} ms")));
+            var text = string.Join("; ", timings.Select(t => $"{t.User} {t.Timing}"));
+            output?.WriteLine($"GET /api/dashboard (cold) with {cases:N0} cases: {text}");
+            timings.ShouldAllBe(t => t.Timing.P95 < Limit.TotalMilliseconds, text);
         }
     }
 }

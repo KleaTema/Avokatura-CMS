@@ -21,7 +21,6 @@ namespace Ash.Tests.Integration;
 public class SearchPerfTests(MySqlFixture db) : IntegrationTest(db)
 {
     private const int Cases = 100_000;
-    private const int Runs = 5;
 
     private sealed class FixedClock(DateTime now) : IClock
     {
@@ -34,58 +33,82 @@ public class SearchPerfTests(MySqlFixture db) : IntegrationTest(db)
     {
         var ct = TestContext.Current.CancellationToken;
         var output = TestContext.Current.TestOutputHelper;
-        await DashboardSeed.CreateAsync(Db.AppConnectionString, Cases, DashboardTests.Now, offices: 20, spreadHearings: true);
+        var ids = await DashboardSeed.CreateAsync(Db.AppConnectionString, Cases, DashboardTests.Now, offices: 20, spreadHearings: true);
         var (caseId, casePublicId) = await SeedPartiesAndDocumentsAsync(ct);
 
         await using var factory = new AshApiFactory(Db, configureServices: s => s.AddSingleton<IClock>(new FixedClock(DashboardTests.Now)));
         var lines = new List<string>();
-        foreach (var (user, label) in new[] { ("kryetar@ash.local", "Kryetar (one office)"), ("monitor@ash.local", "Monitor (every case)") })
+        async Task Line(HttpClient client, string label, string url) =>
+            lines.Add($"{label,-52} {await PerfProbe.MeasureAsync(client, url, ct)}");
+
+        // change request 11.12.2026: kryetar@ is the Kryetar i Zyrës Qendrore (default tab = the own office); the DR
+        // Kryetar is a LOCAL one (one office); avokat1 a lawyer
+        using var central = factory.CreateClient().AsUser("kryetar@ash.local");
+        using var local = factory.CreateClient().AsUser(ids.DrKryetarEmail);
+        using var lawyer = factory.CreateClient().AsUser("avokat1@ash.local");
+        using var monitor = factory.CreateClient().AsUser("monitor@ash.local");
+
+        // the list search (SearchField): 1 character "5" and longer, per reader
+        foreach (var (client, label) in new[]
+                 {
+                     (central, "Central head (default tab)"), (local, "Local Kryetar (DR)"), (lawyer, "Lawyer (avokat1)"),
+                     (monitor, "Monitor (every case)"),
+                 })
         {
-            using var client = factory.CreateClient().AsUser(user);
-            // "" = the list without a search (the baseline the search adds to)
-            foreach (var q in new[] { "", "5", "56", "a", "ab", "e", "Objekt", "Hoxha", "2026-12" })
+            foreach (var q in new[] { "", "5", "56", "a", "Hoxha", "2026-12" })
             {
                 var query = q == "" ? "status=ALL" : $"q={Uri.EscapeDataString(q)}";
-                lines.Add($"cases   {label,-22} q={q,-8} {await TimeAsync(client, $"/api/cases?{query}&limit=10", ct)}");
+                await Line(client, $"list    {label} q={q}", $"/api/cases?{query}&limit=10");
             }
         }
 
-        using (var kryetar = factory.CreateClient().AsUser("kryetar@ash.local"))
+        // the central head over every case: "Të gjitha" (list + list search), the tab counts
+        foreach (var q in new[] { "", "5", "56", "a", "Hoxha", "2026-12" })
         {
-            foreach (var q in new[] { "", "a", "ab", "5", "56" })
+            var query = q == "" ? string.Empty : $"&q={Uri.EscapeDataString(q)}";
+            await Line(central, $"list    Central head \"Të gjitha\" q={q}", $"/api/cases?tab=all{query}&limit=10");
+        }
+
+        await Line(central, "tabs    Central head (counts)", "/api/cases/tabs");
+        await Line(local, "tabs    Local Kryetar (DR) (counts)", "/api/cases/tabs");
+
+        // the header search (Ctrl+K): it keeps its minimum length — 2 characters and longer
+        foreach (var (client, label) in new[] { (central, "Central head"), (local, "Local Kryetar (DR)"), (lawyer, "Lawyer (avokat1)") })
+        {
+            foreach (var q in new[] { "56", "Hoxha", "2026-12" })
             {
-                var query = q == "" ? string.Empty : $"q={Uri.EscapeDataString(q)}&";
-                lines.Add($"docs    case with 1,000 documents  q={q,-8} {await TimeAsync(kryetar, $"/api/cases/{casePublicId}/documents?{query}limit=10", ct)}");
+                await Line(client, $"header  {label} q={q}", $"/api/search?q={Uri.EscapeDataString(q)}");
             }
         }
 
-        output?.WriteLine($"Live search with {Cases:N0} cases ({Runs} runs each after one warm-up; median / max):");
+        foreach (var q in new[] { "", "a", "ab", "5", "56" })
+        {
+            var query = q == "" ? string.Empty : $"q={Uri.EscapeDataString(q)}&";
+            await Line(central, $"docs    case with 1,000 documents q={q}", $"/api/cases/{casePublicId}/documents?{query}limit=10");
+        }
+
+        output?.WriteLine($"Search with {Cases:N0} cases ({PerfProbe.Warmups} warm-ups, {PerfProbe.Runs} measured; p50 / p95):");
         foreach (var line in lines)
         {
             output?.WriteLine(line);
         }
 
-        caseId.ShouldBeGreaterThan(0UL);
-    }
-
-    private static async Task<string> TimeAsync(HttpClient client, string url, CancellationToken ct)
-    {
-        (await client.GetAsync(url, ct)).StatusCode.ShouldBe(HttpStatusCode.OK, url); // warm-up (plans, caches)
-        var times = new List<long>();
-        var total = 0;
-        for (var i = 0; i < Runs; i++)
+        // the EXPLAIN of the central head's "Të gjitha" list and of its tab counts (the statements of one request)
+        foreach (var url in new[] { "/api/cases?tab=all&limit=10", "/api/cases/tabs" })
         {
-            var watch = Stopwatch.StartNew();
-            var response = await client.GetAsync(url, ct);
-            watch.Stop();
-            response.StatusCode.ShouldBe(HttpStatusCode.OK, url);
-            var body = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
-            total = body.TryGetProperty("total", out var t) ? t.GetInt32() : -1;
-            times.Add(watch.ElapsedMilliseconds);
+            var statements = await PerfProbe.CaptureAsync(Db.RootConnectionString, async () =>
+                (await central.GetAsync(url, ct)).EnsureSuccessStatusCode(), ct);
+            foreach (var st in statements.Where(st => st.Sql.Contains("`cases`", StringComparison.Ordinal)))
+            {
+                output?.WriteLine($"EXPLAIN {url} ({st.Ms:F1} ms, rows examined {st.RowsExamined:N0}):\n{st.Sql}");
+                foreach (var line in await PerfProbe.ExplainAsync(Db.RootConnectionString, st.Sql, ct))
+                {
+                    output?.WriteLine(line);
+                }
+            }
         }
 
-        times.Sort();
-        return $"median {times[Runs / 2],5} ms  max {times[^1],5} ms  (total {total:N0})";
+        caseId.ShouldBeGreaterThan(0UL);
     }
 
     /// <summary>2 parties per seeded case, 3 documents per case, and 1,000 documents on one Tirana case.</summary>
