@@ -241,6 +241,8 @@ public class AgendaTests(MySqlFixture db) : IntegrationTest(db)
         using var client = factory.CreateClient().AsUser(s.DrKryetarEmail);
 
         (await Ids(await Agenda(client, Week))).ShouldBe([s.F1]);
+        // change request 11.12.2026: the local-head counterpart of Kryetar_sees_the_office_hearings_and_filters_by_lawyer
+        (await client.GetAsync($"/api/agenda?{Week}&officeId={s.TrPublic}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await client.GetAsync($"/api/agenda?{Week}&lawyerId={s.Avokat1}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await client.GetAsync($"/api/agenda?{Week}&lawyerId={Guid.NewGuid()}", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

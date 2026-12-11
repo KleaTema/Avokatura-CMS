@@ -164,6 +164,23 @@ public class CaseListTests(MySqlFixture db) : IntegrationTest(db)
 
     // ---------------------------------------------------------------- access
 
+    /// <summary>
+    /// Change request 11.12.2026: the local-head counterparts of A_tab_the_user_may_not_use_is_403(kryetar, all) and of
+    /// the Kryetar's part of Tabs_endpoint_lists_the_users_tabs_with_counts_and_the_default.
+    /// </summary>
+    [Fact]
+    public async Task A_local_Kryetar_has_no_Te_gjitha_and_starts_on_the_own_office()
+    {
+        await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        await using var factory = new AshApiFactory(Db);
+        using var client = factory.CreateClient().AsUser(await s.DrHeadAsync());
+        (await client.GetAsync("/api/cases?tab=all", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var tabs = JsonDocument.Parse(await (await client.GetAsync("/api/cases/tabs", Ct)).Content.ReadAsStringAsync(Ct)).RootElement;
+        tabs.GetProperty("tabs").EnumerateArray().Select(t => t.GetProperty("tab").GetString())
+            .ShouldBe(["unassigned", "office", "supervised", "closed"]);
+        tabs.GetProperty("defaultTab").GetString().ShouldBe("office"); // nothing of DR waits for a lawyer
+    }
+
     [Theory]
     [InlineData("avokat1@ash.local", "all")]
     [InlineData("avokat1@ash.local", "office")]

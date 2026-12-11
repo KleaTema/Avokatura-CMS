@@ -117,8 +117,12 @@ public class TableFilterTests(MySqlFixture db) : IntegrationTest(db)
 
         monitor.Select(f => f.Key).ShouldContain("office");
         monitor.Select(f => f.Key).ShouldContain("lawyer");
-        kryetar.Select(f => f.Key).ShouldNotContain("office");
+        // change request 11.12.2026: kryetar@ash.local is the Kryetar i Zyrës Qendrore (filters by office); a local one is not
+        kryetar.Select(f => f.Key).ShouldContain("office");
         kryetar.Select(f => f.Key).ShouldContain("lawyer");
+        var local = await Get(factory.CreateClient().AsUser(await s.DrHeadAsync()), "cases", "?tab=office");
+        local.Select(f => f.Key).ShouldNotContain("office");
+        local.Select(f => f.Key).ShouldContain("lawyer");
         lawyer.Select(f => f.Key).ShouldNotContain("office");
         lawyer.Select(f => f.Key).ShouldNotContain("lawyer");
 

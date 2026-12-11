@@ -418,6 +418,43 @@ public class AssignLawyersTests(MySqlFixture db) : IntegrationTest(db)
         (await secondary.GetAsync($"/api/cases/{await PublicIdOf("cases", s.RegisteredCaseId)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    /// <summary>
+    /// Change request 11.12.2026: the local-head counterparts of Assignable_lawyers_have_workload_counts_and_include_the_kryetar_as_self
+    /// (another office's lawyer not offered), Kryetar_filter_lawyers_are_the_same_people_as_the_picker_without_workload and
+    /// Invalid_choices_are_400_before_anything_is_written (another office's lawyer refused, as primary and as secondary).
+    /// </summary>
+    [Fact]
+    public async Task A_local_Kryetar_is_offered_and_may_assign_only_the_own_office_lawyers()
+    {
+        await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        var (caseId, _) = await s.AddOfficeCaseAsync(s.OfficeDrId, "DRASSIGN");
+        await Scalar($"UPDATE cases SET lifecycle_status = 'REGISTERED' WHERE id = {caseId}");
+        await using var factory = new AshApiFactory(Db);
+        using var drHead = factory.CreateClient().AsUser(await s.DrHeadAsync());
+        var casePublicId = await PublicIdOf("cases", caseId);
+        var avokat1 = await PublicIdOf("users", s.User("avokat1").Id);
+        var drLawyer = await PublicIdOf("users", s.User("drlawyer").Id);
+
+        var picker = (await Json(await drHead.GetAsync(AssignablePath(casePublicId), Ct))).EnumerateArray()
+            .Select(x => x.GetProperty("publicId").GetGuid()).ToList();
+        picker.ShouldContain(drLawyer);
+        picker.ShouldNotContain(avokat1); // another office
+        var filter = (await Json(await drHead.GetAsync("/api/cases/filter-options", Ct))).GetProperty("lawyers").EnumerateArray()
+            .Select(x => x.GetProperty("publicId").GetGuid()).ToList();
+        filter.Order().ShouldBe(picker.Order());
+
+        var rowVersion = await RowVersion(caseId);
+        var asPrimary = await drHead.PostAsJsonAsync(AssignPath(casePublicId), new { primaryUserPublicId = avokat1, rowVersion }, Ct);
+        asPrimary.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Json(asPrimary)).GetProperty("errors").GetProperty("primaryUserPublicId")[0].GetString()
+            .ShouldBe("Ky avokat nuk mund të caktohet në këtë çështje.");
+        var asSecondary = await drHead.PostAsJsonAsync(AssignPath(casePublicId),
+            new { primaryUserPublicId = drLawyer, secondaryUserPublicId = avokat1, rowVersion }, Ct);
+        asSecondary.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Json(asSecondary)).GetProperty("errors").TryGetProperty("secondaryUserPublicId", out _).ShouldBeTrue();
+        (await Scalar($"SELECT COUNT(*) FROM case_assignments WHERE case_id = {caseId}")).ShouldBe(0L);
+    }
+
     // ---------------------------------------------------------------- access
 
     [Fact]

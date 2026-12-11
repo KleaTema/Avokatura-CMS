@@ -128,6 +128,17 @@ public class ClosedCaseVisibilityTests(MySqlFixture db) : IntegrationTest(db)
         closedAt.ShouldBe(closedAt.OrderByDescending(x => x).ToList());
     }
 
+    /// <summary>Change request 11.12.2026: the local-head counterpart of the kryetar@ash.local row above — no "Të gjitha".</summary>
+    [Fact]
+    public async Task A_local_Kryetar_gets_the_own_office_tabs_only()
+    {
+        await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        await using var factory = new AshApiFactory(Db);
+        using var client = factory.CreateClient().AsUser(await s.DrHeadAsync());
+        var tabs = (await Json(await client.GetAsync("/api/cases/tabs", Ct))).GetProperty("tabs").EnumerateArray();
+        string.Join(',', tabs.Select(t => t.GetProperty("tab").GetString())).ShouldBe("unassigned,office,supervised,closed");
+    }
+
     [Fact]
     public async Task The_Protokoll_keeps_its_open_cases_after_assignment_and_opens_them_at_registration_level()
     {

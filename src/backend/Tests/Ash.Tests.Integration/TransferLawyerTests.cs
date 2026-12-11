@@ -254,6 +254,27 @@ public class TransferLawyerTests(MySqlFixture db) : IntegrationTest(db)
         (await Scalar($"SELECT COUNT(*) FROM case_assignments WHERE case_id = {s.CaseId} AND end_reason = 'TRANSFERRED'")).ShouldBe(0L);
     }
 
+    /// <summary>
+    /// Change request 11.12.2026: the local-head counterpart of Invalid_transfers_are_400_and_change_nothing (another
+    /// office's lawyer refused): the Durrës Kryetar cannot transfer a Durrës case to a Tiranë lawyer.
+    /// </summary>
+    [Fact]
+    public async Task A_local_Kryetar_cannot_transfer_to_a_lawyer_of_another_office()
+    {
+        await using var seed = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        var (caseId, _) = await seed.AddOfficeCaseAsync(seed.OfficeDrId, "DRTRANSFER", primaryUserId: seed.User("drlawyer").Id);
+        await using var factory = new AshApiFactory(Db);
+        using var drHead = factory.CreateClient().AsUser(await seed.DrHeadAsync());
+        var rowVersion = await RowVersion(caseId);
+
+        var response = await drHead.PostAsJsonAsync(TransferPath(await PublicIdOf("cases", caseId)),
+            new { newPrimaryUserPublicId = await PublicIdOf("users", seed.User("avokat1").Id), rowVersion }, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Json(response)).GetProperty("errors").TryGetProperty("newPrimaryUserPublicId", out _).ShouldBeTrue();
+        (await RowVersion(caseId)).ShouldBe(rowVersion);
+    }
+
     // ---------------------------------------------------------------- refusals
 
     [Fact]

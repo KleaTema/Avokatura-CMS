@@ -45,8 +45,7 @@ public class CrossOfficeAccessTests(MySqlFixture db) : IntegrationTest(db)
     private async Task<World> WorldAsync()
     {
         var seed = await CaseSeed.CreateAsync(Db.AppConnectionString);
-        var drHead = await seed.AddOfficeUserAsync("DrHead", seed.OfficeDrId, "OFFICE_HEAD");
-        await Scalar($"UPDATE offices SET head_user_id = (SELECT id FROM users WHERE email = '{drHead}') WHERE id = {seed.OfficeDrId}");
+        var drHead = await seed.DrHeadAsync();
         var drLawyer = await seed.AddOfficeUserAsync("DrLawyer", seed.OfficeDrId, "STATE_LAWYER");
         var (drCaseId, _) = await seed.AddOfficeCaseAsync(seed.OfficeDrId, "DR");
         await Scalar($"UPDATE cases SET lifecycle_status = 'REGISTERED' WHERE id = {drCaseId}");
@@ -174,5 +173,58 @@ public class CrossOfficeAccessTests(MySqlFixture db) : IntegrationTest(db)
         (await Flag(CentralHead)).ShouldBeTrue();
         (await Flag(w.DrHead)).ShouldBeFalse();
         (await Flag("avokat1@ash.local")).ShouldBeFalse();
+    }
+    [Fact]
+    public async Task Changing_the_central_office_head_takes_the_country_wide_rights_away_at_once()
+    {
+        var w = await WorldAsync();
+        await using var _ = w.Seed;
+        await using var factory = new AshApiFactory(Db);
+        using var central = factory.CreateClient().AsUser(CentralHead);
+        using var admin = factory.CreateClient().AsUser("admin@ash.local");
+        var tr = await PublicIdOf("offices", w.Seed.OfficeTrId);
+        var oldHead = await PublicIdOf("users", w.Seed.User("kryetar").Id);
+        var newHeadEmail = await w.Seed.AddOfficeUserAsync("NewTrHead", w.Seed.OfficeTrId, "OFFICE_HEAD");
+        var newHead = await PublicIdOf("users", await UserId(newHeadEmail));
+
+        (await central.GetAsync($"/api/cases/{w.DrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK); // cached now
+        try
+        {
+            (await admin.PutAsJsonAsync($"/api/identity/admin/offices/{tr}/head", new { userPublicId = newHead }, Ct))
+                .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+            // the very next request: no longer the Kryetar i Zyrës Qendrore (still OFFICE_HEAD of TR, not its head)
+            (await central.GetAsync($"/api/cases/{w.DrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            using var successor = factory.CreateClient().AsUser(newHeadEmail);
+            (await successor.GetAsync($"/api/cases/{w.DrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+        finally
+        {
+            (await admin.PutAsJsonAsync($"/api/identity/admin/offices/{tr}/head", new { userPublicId = oldHead }, Ct))
+                .StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await central.GetAsync($"/api/cases/{w.DrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Changing_the_office_type_makes_or_unmakes_the_central_head_at_once()
+    {
+        var w = await WorldAsync();
+        await using var _ = w.Seed;
+        await using var factory = new AshApiFactory(Db);
+        using var drHead = factory.CreateClient().AsUser(w.DrHead);
+        using var admin = factory.CreateClient().AsUser("admin@ash.local");
+        var dr = await PublicIdOf("offices", w.Seed.OfficeDrId);
+        var drName = (string)(await Scalar($"SELECT name FROM offices WHERE id = {w.Seed.OfficeDrId}"))!;
+
+        (await drHead.GetAsync($"/api/cases/{w.TrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound); // cached now
+        (await admin.PutAsJsonAsync($"/api/identity/admin/offices/{dr}", new { name = drName, officeType = "CENTRAL", parentOfficeId = (Guid?)null }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await drHead.GetAsync($"/api/cases/{w.TrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await admin.PutAsJsonAsync($"/api/identity/admin/offices/{dr}", new { name = drName, officeType = "LOCAL", parentOfficeId = (Guid?)null }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await drHead.GetAsync($"/api/cases/{w.TrCase}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 }

@@ -169,6 +169,22 @@ public class DashboardTests(MySqlFixture db) : IntegrationTest(db)
         JsonAssert.NoNumericIds(await Json(await client.GetAsync("/api/dashboard", Ct)));
     }
 
+    /// <summary>
+    /// Change request 11.12.2026: the local-head counterpart of the kryetar@ash.local row above — the office widgets
+    /// only, never the country-wide ones.
+    /// </summary>
+    [Fact]
+    public async Task A_local_Kryetar_gets_the_office_widgets_and_none_of_the_country()
+    {
+        await using var s = await CaseSeed.CreateAsync(Db.AppConnectionString);
+        await using var factory = Factory();
+        using var client = factory.CreateClient().AsUser(await s.DrHeadAsync());
+
+        (await Widgets(client)).Select(w => Text(w, "code")).ShouldBe(
+            ["unassigned", "officeMissingData30", "officeHearingOverdue", "officeDecisionPending", "officeWorkload",
+             "officeHearingsThisWeek", "supervisedOpen", "supervisedHearingOverdue"]);
+    }
+
     [Fact]
     public async Task Kryetar_widgets_carry_the_oldest_wait_the_week_list_and_the_workload_per_lawyer()
     {

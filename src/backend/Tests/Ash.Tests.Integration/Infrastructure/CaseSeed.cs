@@ -158,6 +158,26 @@ public sealed class CaseSeed : IAsyncDisposable
         return $"{subject}@ash.test";
     }
 
+    private string? _drHead;
+
+    /// <summary>
+    /// Change request 11.12.2026: the Kryetar of the DR office (LOCAL) — the tests' stand-in for kryetar.dr@ash.local
+    /// (Durrës, demo seed only): an OFFICE_HEAD of DR, recorded as its head. Created once per seed; returns the e-mail.
+    /// </summary>
+    public async Task<string> DrHeadAsync()
+    {
+        if (_drHead is not null)
+        {
+            return _drHead;
+        }
+
+        _drHead = await AddOfficeUserAsync("DrHead", OfficeDrId, "OFFICE_HEAD");
+        await ExecuteAsync("UPDATE offices SET head_user_id = (SELECT id FROM users WHERE email = @e) WHERE id = @o",
+            ("@e", _drHead), ("@o", OfficeDrId));
+        _cleanup.Insert(0, ("UPDATE offices SET head_user_id = NULL WHERE id = @id", OfficeDrId));
+        return _drHead;
+    }
+
     /// <summary>
     /// Task 053i: gives a seeded user one more role for this test (e.g. the Kryetar "Avokat Shteti (primar)", avokat1
     /// "Avokat sekondar"); removed with the seed. A role the user already holds is left alone.

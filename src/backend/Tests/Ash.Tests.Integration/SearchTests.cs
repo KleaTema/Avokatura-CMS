@@ -94,6 +94,10 @@ public class SearchTests(MySqlFixture db) : IntegrationTest(db)
         item.GetProperty("matchedOn").GetString().ShouldBe("PARTY");
         item.GetProperty("snippet").GetString().ShouldBe("Pala: Petrit Hoxha");
         page.GetProperty("totalApprox").GetInt32().ShouldBe(2);
+
+        // the local-head counterpart: the Durrës Kryetar finds only the Durrës case
+        using var drHead = factory.CreateClient().AsUser(await s.DrHeadAsync());
+        Items(await Search(drHead, "Hoxha")).Select(Code).ShouldBe(["2026-202020/1"]);
         JsonAssert.NoNumericIds(page);
     }
 

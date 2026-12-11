@@ -109,9 +109,8 @@ public sealed class ResolveUserHandler(IdentityDbContext db, IMemoryCache cache,
                     WHERE ur.user_id = {user.Id} AND p.scope = 'SYSTEM'
                     """)
                 .ToListAsync(ct);
-            var officeType = user.OfficeId is null
-                ? null
-                : await db.Offices.AsNoTracking().Where(o => o.Id == user.OfficeId).Select(o => (string?)o.OfficeType).SingleOrDefaultAsync(ct);
+            var officeType = await db.Offices.AsNoTracking()
+                .Where(o => o.HeadUserId == user.Id && o.Id == user.OfficeId).Select(o => (string?)o.OfficeType).FirstOrDefaultAsync(ct);
             return (Roles: (IReadOnlyCollection<string>)roles, Permissions: (IReadOnlySet<string>)permissions.ToHashSet(),
                 CentralHead: CentralHead.Is(roles, officeType));
         });

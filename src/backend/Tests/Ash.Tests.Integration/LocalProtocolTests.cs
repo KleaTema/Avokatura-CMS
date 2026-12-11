@@ -53,8 +53,7 @@ public class LocalProtocolTests(MySqlFixture db) : IntegrationTest(db)
     private async Task<World> WorldAsync(params string[] moreRoles)
     {
         var seed = await CaseSeed.CreateAsync(Db.AppConnectionString);
-        var drHead = await seed.AddOfficeUserAsync("DrHead", seed.OfficeDrId, "OFFICE_HEAD");
-        await Scalar($"UPDATE offices SET head_user_id = (SELECT id FROM users WHERE email = '{drHead}') WHERE id = {seed.OfficeDrId}");
+        var drHead = await seed.DrHeadAsync();
         var drCode = (string)(await Scalar($"SELECT code FROM offices WHERE id = {seed.OfficeDrId}"))!;
         var durres = await OfficeCourtsTestData.MapAsync(Db.AppConnectionString, DurresFirstInstance, drCode);
         var tirana = await OfficeCourtsTestData.MapAsync(Db.AppConnectionString, OfficeCourtsTestData.FirstInstanceTirana);

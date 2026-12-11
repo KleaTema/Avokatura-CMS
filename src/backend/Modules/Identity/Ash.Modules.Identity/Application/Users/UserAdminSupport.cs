@@ -175,13 +175,13 @@ public sealed class UserAdminSupport(
         var roles = await RoleCodesAsync(user.Id, ct);
         var counts = await assignments.CountCurrentAsync([user.Id], ct);
         var office = await db.Offices.AsNoTracking().Where(o => o.Id == user.OfficeId)
-            .Select(o => new { Ref = new NamedRef(o.PublicId, o.Name), o.OfficeType }).FirstOrDefaultAsync(ct);
+            .Select(o => new { Ref = new NamedRef(o.PublicId, o.Name), o.OfficeType, o.HeadUserId }).FirstOrDefaultAsync(ct);
         var institution = await db.Institutions.AsNoTracking().Where(i => i.Id == user.InstitutionId)
             .Select(i => new NamedRef(i.PublicId, i.Name)).FirstOrDefaultAsync(ct);
         return new UserResponse(
             user.PublicId, user.Email, user.FirstName, user.LastName, office?.Ref, institution, roles,
             user.IsActive, user.LastLoginAt, counts.GetValueOrDefault(user.Id), user.Position,
-            CentralHead.Is(roles, office?.OfficeType));
+            CentralHead.Is(roles, office?.HeadUserId == user.Id ? office.OfficeType : null));
     }
 
     /// <summary>

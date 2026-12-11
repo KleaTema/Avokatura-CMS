@@ -9,7 +9,7 @@ namespace Ash.Modules.Identity.Application.Offices;
 /// The head (Kryetari) must be an active user of this office with role OFFICE_HEAD, and head of no other office.
 /// New cases of the office are routed to the head.
 /// </summary>
-public sealed class SetOfficeHeadHandler(IdentityDbContext db, IAuditLog audit)
+public sealed class SetOfficeHeadHandler(IdentityDbContext db, IAuditLog audit, Users.UserAdminSupport support)
 {
     public async Task<Result<OfficeAdminResponse>> Handle(Guid publicId, SetOfficeHeadRequest req, CancellationToken ct)
     {
@@ -58,6 +58,17 @@ public sealed class SetOfficeHeadHandler(IdentityDbContext db, IAuditLog audit)
         if (office.HeadUserId != headId)
         {
             var oldValues = OfficeAdminSupport.Snapshot(office);
+            // the "Kryetar i Zyrës Qendrore" follows the head (CentralHead): both lose their cached flag after commit
+            if (office.HeadUserId is { } oldHead)
+            {
+                support.InvalidateAccess(oldHead);
+            }
+
+            if (headId is { } newHead)
+            {
+                support.InvalidateAccess(newHead);
+            }
+
             office.HeadUserId = headId;
             await db.SaveChangesAsync(ct);
             OfficeAdminSupport.AuditChange(audit, office, "OFFICE_HEAD_CHANGED", oldValues, OfficeAdminSupport.Snapshot(office));

@@ -74,7 +74,7 @@ public sealed class ListUsersHandler(IdentityDbContext db, ParallelReads paralle
                            select new { ur.UserId, r.Code }).ToListAsync(ct);
         var officeIds = rows.Where(u => u.OfficeId != null).Select(u => u.OfficeId!.Value).Distinct().ToList();
         var offices = await db.Offices.AsNoTracking().Where(o => officeIds.Contains(o.Id))
-            .ToDictionaryAsync(o => o.Id, o => new { Ref = new NamedRef(o.PublicId, o.Name), o.OfficeType }, ct);
+            .ToDictionaryAsync(o => o.Id, o => new { Ref = new NamedRef(o.PublicId, o.Name), o.OfficeType, o.HeadUserId }, ct);
         var institutionIds = rows.Where(u => u.InstitutionId != null).Select(u => u.InstitutionId!.Value).Distinct().ToList();
         var institutions = await db.Institutions.AsNoTracking().Where(i => institutionIds.Contains(i.Id))
             .ToDictionaryAsync(i => i.Id, i => new NamedRef(i.PublicId, i.Name), ct);
@@ -87,7 +87,7 @@ public sealed class ListUsersHandler(IdentityDbContext db, ParallelReads paralle
                 u.PublicId, u.Email, u.FirstName, u.LastName, office?.Ref,
                 u.InstitutionId is { } i ? institutions.GetValueOrDefault(i) : null,
                 codes, u.IsActive, u.LastLoginAt, counts.GetValueOrDefault(u.Id), u.Position,
-                CentralHead.Is(codes, office?.OfficeType));
+                CentralHead.Is(codes, office?.HeadUserId == u.Id ? office.OfficeType : null));
         }).ToList();
 
         var next = hasMore ? Cursor.Encode(string.Empty, rows[^1].Id) : null;
