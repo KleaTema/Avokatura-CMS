@@ -11,11 +11,13 @@ Task 052. For AKSHI's operators and the developers who prepare a release. **Për
 | `migrator` | `ash-migrator:<version>` | Runs once per upgrade, before the API, using the `ash_migrator` account. |
 | `clamav` | `clamav/clamav:stable` | Virus scan of every upload (`clamav/clamd-ash.conf`). |
 | `redis` | `redis:7.4-alpine` | Only with more than one API instance (the SignalR backplane). |
-| Provided by AKSHI | | MySQL 8 (`mysql/`), S3-compatible storage, the SMTP relay, the TLS ingress, the B2C tenant, backups. |
+| `rustfs` | `rustfs/rustfs:1.0.7` | S3-compatible object storage. S3 API on `rustfs:9000` inside the backend network only; console on the host's `127.0.0.1:9001` (`/rustfs/console/`). Data in the `rustfs-data` volume. |
+| `rustfs-init` | `amazon/aws-cli:2.43.7` | Runs before the API: creates the three buckets when missing, then exits. Idempotent. |
+| Provided by AKSHI | | MySQL 8 (`mysql/`), the SMTP relay, the TLS ingress, the B2C tenant, backups. |
 
 `docker-compose.production.yml` is the reference wiring (`TODO(akshi-q-hosting)`: the real platform may differ). The release assets on GitHub hold this folder for the exact version: `ash-deploy-<version>.tar.gz`.
 
-Images are tagged only with immutable versions, never `latest`. The default registry is `ghcr.io/<owner>` (`TODO(akshi-q-registry)`).
+Images are tagged only with immutable versions, never `latest`. Third-party pins: **RustFS `rustfs/rustfs:1.0.7`**, **AWS CLI `amazon/aws-cli:2.43.7`** (rustfs-init); change them only together with a test run (the integration tests use the same RustFS tag). The default registry is `ghcr.io/<owner>` (`TODO(akshi-q-registry)`).
 
 ## Environments
 
@@ -39,11 +41,10 @@ Outside Production the footer shows "Mjedisi: Uat". Every environment has its ow
    ```
    For the very first run, `ASH_DB_MIGRATOR` uses an administrative account that the DBA provides. Every later run uses `ash_migrator`.
 3. **Accounts** (the DBA): fill in `mysql/production-accounts.sql.template` and run it once as root. Do not keep the filled-in copy.
-4. **Storage**: create the three buckets.
+4. **Storage** (RustFS): set `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_DEFAULT_REGION` and the three `S3_BUCKET_*` names in `.env`. They are the one set of values for RustFS, `rustfs-init` and the API (`Storage:*`). On every start `rustfs-init` creates what is missing:
    - `ash-uploads-quarantine`: a lifecycle rule that expires objects after 1 day.
    - `ash-documents`: object lock on.
    - `ash-chat-files`: versioning on.
-   - Give one access key read/write on those three buckets only.
 5. **B2C**: see *B2C per environment* below.
 6. **Start**:
    ```sh
@@ -83,7 +84,7 @@ So the previous API version always works with the new schema.
   - plus the binlogs, kept 14 days, for point-in-time recovery;
   - encrypt the backups and keep a copy off site;
   - test a restore every quarter.
-- **Storage**: replicate or version the buckets. Documents are under object lock and cannot be deleted before the lock expires.
+- **Storage**: back up the `rustfs-data` volume (or replicate the buckets). Documents are under object lock and cannot be deleted before the lock expires.
 - **Restore**:
   1. stop `api`;
   2. restore the dump, then replay the binlogs up to the moment you choose (`mysqlbinlog --stop-datetime`);
@@ -136,13 +137,13 @@ Each environment (UAT, Production) has its own tenant or user flow and **two** a
 
 ## Përmbledhje (shqip)
 
-- **Çfarë instalohet:** tre imazhe: `ash-frontend` (nginx), `ash-api` dhe `ash-migrator`. Përveç tyre nevojiten ClamAV, dhe Redis vetëm kur ka më shumë se një instancë API. MySQL, ruajtja S3, SMTP, TLS/ingress, B2C dhe kopjet rezervë i siguron AKSHI.
+- **Çfarë instalohet:** tre imazhe: `ash-frontend` (nginx), `ash-api` dhe `ash-migrator`. Përveç tyre nevojiten ClamAV, RustFS (`rustfs/rustfs:1.0.7`, ruajtja S3) me `rustfs-init` (`amazon/aws-cli:2.43.7`), dhe Redis vetëm kur ka më shumë se një instancë API. MySQL, SMTP, TLS/ingress, B2C dhe kopjet rezervë i siguron AKSHI.
 - **Instalimi i parë:**
   1. DBA vendos `mysql/mysql-production.cnf` dhe aktivizon TLS.
   2. Plotësoni `.env` sipas `.env.example`.
   3. Ekzekutoni migratorin.
   4. DBA ekzekuton `production-accounts.sql.template` me fjalëkalimet reale.
-  5. Krijoni tre kovat e ruajtjes.
+  5. Plotësoni vlerat `S3_*` në `.env`; `rustfs-init` krijon tre kovat.
   6. Konfiguroni B2C.
   7. Nisni me `docker compose … up -d`.
   8. Kryeni listën e kontrollit.
@@ -153,7 +154,7 @@ Each environment (UAT, Production) has its own tenant or user flow and **two** a
   4. Nisni versionin e ri dhe prisni që `/health/ready` të kthejë 200.
   5. Kryeni listën e kontrollit.
 - **Kthimi mbrapa:** kthehuni te versioni i mëparshëm i imazheve. Skema mbetet, sepse ndryshimet janë "zgjero, pastaj ngushto". Restaurimi i bazës bëhet vetëm kur të dhënat janë dëmtuar.
-- **Kopjet rezervë:** çdo natë bëhet kopje e plotë e MySQL. Binlog-et ruhen 14 ditë për rikthim në një moment të caktuar. Kovat ruhen me versionim ose replikim. Restaurimi provohet çdo tremujor.
+- **Kopjet rezervë:** çdo natë bëhet kopje e plotë e MySQL. Binlog-et ruhen 14 ditë për rikthim në një moment të caktuar. Vëllimi `rustfs-data` ruhet ose kovat replikohen. Restaurimi provohet çdo tremujor.
 - **B2C:** çdo mjedis (UAT, Prodhim) ka tenant-in ose rrjedhën e vet dhe dy regjistrime aplikacioni (`ash-api`, `ash-spa`). `ASH_IDP_HOSTS` duhet të jetë hosti i autoritetit B2C. Përndryshe faqja e hyrjes shfaq "Konfigurimi i hyrjes nuk përputhet me CSP".
 - **UAT:** hyrja e zhvillimit (X-Dev-User) nuk lejohet. API nuk niset nëse aktivizohet. UAT përdor B2C-në e vet (`TODO(akshi-q-uat-login)`).
 - **Lista e kontrollit:** shihni seksionin *Smoke checklist* më sipër. Kontrolloni shëndetin, `/config.json`, kokat CSP/HSTS, hyrjen me B2C pa paralajmërimin CSP, versionin në fund të faqes, ngarkimin dhe shkarkimin e një PDF, bisedën live, IP-në reale në auditim dhe një email testues.

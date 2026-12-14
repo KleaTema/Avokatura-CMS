@@ -7,7 +7,8 @@ Repo skills in `.github/skills/`: ash-backend-feature, ash-sql-migration, ash-fr
 ## Stack
 - Backend: .NET 10, C# latest, nullable enabled, Minimal APIs, EF Core 10 (MySQL provider chosen in task 001), Serilog, SignalR. Validation is plain static helpers (no FluentValidation).
 - Database: MySQL 8.0. Schema is owned by **DbUp SQL scripts** in `src/backend/Database/Ash.Database/Scripts/`. NEVER use EF migrations; EF only maps existing tables.
-- Files: S3-compatible object storage (MinIO locally, AKSHI storage in production) via `IFileStorage`.
+- Files: S3-compatible object storage, RustFS (locally and in the release bundle), via `IFileStorage` (AWSSDK.S3, path style, checksums only WHEN_REQUIRED).
+- Container images for storage: ONLY `rustfs/rustfs:1.0.7` (server) and `amazon/aws-cli:2.43.7` (bucket init), pinned; never `latest`, never MinIO.
 - Frontend: React + TypeScript + Vite, React Router, TanStack Query, MUI, typed API client generated from OpenAPI.
 - Tests: xUnit, Shouldly, Testcontainers (MySQL), NetArchTest.
 - Do NOT add MediatR, AutoMapper or FluentAssertions (commercial licences). Use plain handler classes and manual mapping.
