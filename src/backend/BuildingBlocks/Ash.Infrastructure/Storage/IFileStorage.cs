@@ -1,7 +1,7 @@
 namespace Ash.Infrastructure.Storage;
 
 /// <summary>
-/// Object storage for documents and chat files (task 032): MinIO locally, AKSHI's S3-compatible storage in production.
+/// Object storage for documents and chat files (task 032): RustFS locally and in the release bundle (any S3-compatible store).
 /// Keys come from <see cref="StorageKeys.New"/>, never from user file names; buckets are never public. Downloads go
 /// through the API by default (access check and audit at download time), see Ash.AspNetCore StoredFileResult.
 /// TODO(akshi-q-storage): object lock / retention period, versioning and server-side encryption (SSE) are left to the

@@ -16,7 +16,7 @@ namespace Ash.Tests.Integration;
 /// through the API only — the expected counts, a history on every case, every bell at 0, an audit chain that verifies;
 /// and it refuses to run outside Development, off localhost or on a database that has cases.
 /// </summary>
-public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTest(db), IClassFixture<MinioFixture>
+public class DemoSeedTests(MySqlFixture db, RustFsFixture rustfs) : IntegrationTest(db), IClassFixture<RustFsFixture>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -53,7 +53,7 @@ public class DemoSeedTests(MySqlFixture db, MinioFixture minio) : IntegrationTes
         (await DemoSeedGuard.EmptyAsync(Db.AppConnectionString)).ShouldBeNull();
 
         var clock = new DemoClock();
-        await using var factory = new AshApiFactory(Db, storage: minio.Options,
+        await using var factory = new AshApiFactory(Db, storage: rustfs.Options,
             configureServices: services => DemoSeedServices.Configure(services, clock));
         var result = await DemoSeedProgram.SeedAsync(factory, clock, TextWriter.Null);
 

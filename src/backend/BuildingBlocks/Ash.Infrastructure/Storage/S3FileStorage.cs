@@ -271,7 +271,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
             ForcePathStyle = _options.ForcePathStyle,
             AuthenticationRegion = _options.Region,
             // The SDK (since 3.7.400 / 4.x) adds CRC checksums to every request and validates them on every response by
-            // default. Several S3-compatible stores (older MinIO, Ceph RGW and others) reject or do not return them, so
+            // default. Several S3-compatible stores reject or do not return them, so
             // checksums are only sent and checked where the S3 API requires them.
             RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
             ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,

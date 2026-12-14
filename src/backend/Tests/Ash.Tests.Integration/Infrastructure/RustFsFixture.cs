@@ -9,21 +9,22 @@ using DotNet.Testcontainers.Containers;
 namespace Ash.Tests.Integration.Infrastructure;
 
 /// <summary>
-/// One MinIO container for the storage tests (task 032), with the buckets of docker-compose.yml: quarantine, documents
-/// (object lock) and chat (versioning). Docker Hub deleted minio/minio; Chainguard's build has only the free
-/// "latest" tag. The image runs as UID 65532, so the data directory is under /tmp.
+/// One RustFS container for the storage tests (task 032), with the buckets of docker-compose.yml: quarantine, documents
+/// (object lock) and chat (versioning). The image is the one of docker-compose.yml and the release bundle (pinned).
 /// </summary>
-public sealed class MinioFixture : IAsyncLifetime
+public sealed class RustFsFixture : IAsyncLifetime
 {
-    private const string User = "ash_minio_test";
-    private const string Password = "ash_minio_test_pw";
+    /// <summary>The pinned image: the same tag as docker-compose.yml and deploy/docker-compose.production.yml.</summary>
+    public const string Image = "rustfs/rustfs:1.0.7";
 
-    private readonly IContainer _container = new ContainerBuilder("cgr.dev/chainguard/minio:latest")
-        .WithCommand("server", "/tmp/data")
-        .WithEnvironment("MINIO_ROOT_USER", User)
-        .WithEnvironment("MINIO_ROOT_PASSWORD", Password)
+    private const string User = "ash_s3_test";
+    private const string Password = "ash_s3_test_pw";
+
+    private readonly IContainer _container = new ContainerBuilder(Image)
+        .WithEnvironment("RUSTFS_ACCESS_KEY", User)
+        .WithEnvironment("RUSTFS_SECRET_KEY", Password)
         .WithPortBinding(9000, true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9000).ForPath("/minio/health/ready")))
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9000).ForPath("/health")))
         .Build();
 
     public StorageOptions Options { get; private set; } = new();
@@ -35,7 +36,7 @@ public sealed class MinioFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await Timing.MeasureAsync("minio start", async () =>
+        await Timing.MeasureAsync("rustfs start", async () =>
         {
             await _container.StartAsync();
             return 0;
@@ -71,6 +72,9 @@ public sealed class MinioFixture : IAsyncLifetime
         Buckets = new StorageBuckets { Quarantine = "ash-uploads-quarantine", Documents = "ash-documents", Chat = "ash-chat-files" },
     };
 
+    /// <summary>Stops the container (storage down) — only on a fixture of the test's own, never the shared one.</summary>
+    public Task StopAsync() => _container.StopAsync();
+
     public async ValueTask DisposeAsync()
     {
         Storage?.Dispose();
@@ -84,7 +88,7 @@ public sealed class MinioFixture : IAsyncLifetime
 /// allocations of other tests running in parallel.
 /// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class StorageCollection : ICollectionFixture<MinioFixture>
+public sealed class StorageCollection : ICollectionFixture<RustFsFixture>
 {
     public const string Name = "Storage";
 }

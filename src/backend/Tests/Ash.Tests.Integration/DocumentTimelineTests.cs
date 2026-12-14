@@ -14,9 +14,9 @@ namespace Ash.Tests.Integration;
 /// <summary>
 /// Task 034 — the dossier timeline, download / preview and soft delete. One dossier, two levels: X/1 = CaseSeed's
 /// ACTIVE case (avokat1 primary, avokat2 secondary, the ministry monitoring); X/2 = a new level whose only lawyer is
-/// DR's lawyer, who cannot view X/1 itself. Documents are inserted directly (rows + objects in MinIO).
+/// DR's lawyer, who cannot view X/1 itself. Documents are inserted directly (rows + objects in RustFS).
 /// </summary>
-public class DocumentTimelineTests(MySqlFixture db, MinioFixture minio) : IntegrationTest(db), IClassFixture<MinioFixture>
+public class DocumentTimelineTests(MySqlFixture db, RustFsFixture rustfs) : IntegrationTest(db), IClassFixture<RustFsFixture>
 {
     private const string Primary = "avokat1@ash.local";
     private const string Secondary = "avokat2@ash.local";
@@ -50,7 +50,7 @@ public class DocumentTimelineTests(MySqlFixture db, MinioFixture minio) : Integr
         var drLawyer = seed.User("drlawyer").Id;
         await Execute($"INSERT INTO case_assignments (case_id, user_id, case_role, assigned_by) VALUES ({level2}, {drLawyer}, 'PRIMARY_LAWYER', {seed.User("kryetar").Id})");
         var email = (string)(await Scalar($"SELECT email FROM users WHERE id = {drLawyer}"))!;
-        var factory = new AshApiFactory(Db, storage: minio.Options);
+        var factory = new AshApiFactory(Db, storage: rustfs.Options);
         return new Ctx(seed, factory, level1, await PublicIdOf("cases", level1), level2, await PublicIdOf("cases", level2), email, code1, code2);
     }
 
@@ -61,8 +61,8 @@ public class DocumentTimelineTests(MySqlFixture db, MinioFixture minio) : Integr
         var content = new byte[size];
         new Random(title.GetHashCode()).NextBytes(content);
         var key = StorageKeys.New(new SystemClock());
-        var bucket = status == "CLEAN" ? minio.Options.Buckets.Documents : minio.Options.Buckets.Quarantine;
-        await minio.Storage.PutAsync(bucket, key, new MemoryStream(content), contentType, Ct);
+        var bucket = status == "CLEAN" ? rustfs.Options.Buckets.Documents : rustfs.Options.Buckets.Quarantine;
+        await rustfs.Storage.PutAsync(bucket, key, new MemoryStream(content), contentType, Ct);
         var publicId = Guid.NewGuid();
         await using var connection = new MySqlConnection(Db.AppConnectionString);
         await connection.OpenAsync(Ct);
@@ -207,7 +207,7 @@ public class DocumentTimelineTests(MySqlFixture db, MinioFixture minio) : Integr
 
         JsonAssert.NoNumericIds(JsonDocument.Parse(text).RootElement);
         text.ShouldNotContain(doc.Key);
-        text.ShouldNotContain(minio.Options.Buckets.Documents);
+        text.ShouldNotContain(rustfs.Options.Buckets.Documents);
     }
 
     // ---------------------------------------------------------------- download and preview
@@ -332,7 +332,7 @@ public class DocumentTimelineTests(MySqlFixture db, MinioFixture minio) : Integr
         (await Scalar($"SELECT deleted_by IS NOT NULL FROM documents WHERE storage_key = '{doc.Key}'")).ShouldBe(1L);
         (await Scalar("SELECT summary FROM case_history_events WHERE event_type = 'DOCUMENT_REMOVED'"))
             .ShouldBe("Dokumenti u hoq: Gabim. Arsyeja: U ngarkua në çështjen e gabuar.");
-        (await minio.Storage.ExistsAsync(minio.Options.Buckets.Documents, doc.Key, Ct)).ShouldBeTrue(); // the record stays
+        (await rustfs.Storage.ExistsAsync(rustfs.Options.Buckets.Documents, doc.Key, Ct)).ShouldBeTrue(); // the record stays
         (await Delete(client, doc.Id, "sërish")).StatusCode.ShouldBe(HttpStatusCode.NotFound); // already gone
     }
 

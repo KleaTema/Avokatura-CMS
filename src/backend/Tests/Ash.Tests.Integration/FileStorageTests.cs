@@ -13,9 +13,9 @@ using Shouldly;
 
 namespace Ash.Tests.Integration;
 
-/// <summary>Task 032 — IFileStorage against MinIO (Testcontainers, the buckets of docker-compose.yml).</summary>
+/// <summary>Task 032 — IFileStorage against RustFS (Testcontainers, the buckets of docker-compose.yml).</summary>
 [Collection(StorageCollection.Name)]
-public class FileStorageTests(MinioFixture minio)
+public class FileStorageTests(RustFsFixture rustfs)
 {
     private const string FileName = "Vendim_gjykatë_çështja.pdf";
 
@@ -25,7 +25,7 @@ public class FileStorageTests(MinioFixture minio)
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private IFileStorage Storage => minio.Storage;
+    private IFileStorage Storage => rustfs.Storage;
 
     private static byte[] RandomBytes(int length)
     {
@@ -60,11 +60,11 @@ public class FileStorageTests(MinioFixture minio)
         var content = RandomBytes(300 * 1024);
         var key = NewKey();
 
-        var stored = await Storage.PutAsync(minio.Options.Buckets.Quarantine, key, new MemoryStream(content), "application/pdf", Ct);
+        var stored = await Storage.PutAsync(rustfs.Options.Buckets.Quarantine, key, new MemoryStream(content), "application/pdf", Ct);
 
         stored.Length.ShouldBe(content.Length);
         stored.Sha256.ShouldBe(SHA256.HashData(content));
-        await using var file = await Storage.OpenReadAsync(minio.Options.Buckets.Quarantine, key, Ct);
+        await using var file = await Storage.OpenReadAsync(rustfs.Options.Buckets.Quarantine, key, Ct);
         file.ShouldNotBeNull();
         file.Length.ShouldBe(content.Length);
         file.ContentType.ShouldBe("application/pdf");
@@ -76,21 +76,21 @@ public class FileStorageTests(MinioFixture minio)
     {
         // some stores demand Content-MD5 on object-locked buckets; checksums are only sent "when required"
         var small = RandomBytes(4096);
-        var smallKey = await PutAsync(minio.Options.Buckets.Documents, small);
-        (await ReadAllAsync(minio.Options.Buckets.Documents, smallKey)).ShouldBe(small);
+        var smallKey = await PutAsync(rustfs.Options.Buckets.Documents, small);
+        (await ReadAllAsync(rustfs.Options.Buckets.Documents, smallKey)).ShouldBe(small);
 
         var large = new GeneratedStream(17L * 1024 * 1024);
         var largeKey = NewKey();
-        var stored = await Storage.PutAsync(minio.Options.Buckets.Documents, largeKey, large, "application/pdf", Ct);
+        var stored = await Storage.PutAsync(rustfs.Options.Buckets.Documents, largeKey, large, "application/pdf", Ct);
         stored.Sha256.ShouldBe(large.Sha256);
-        (await Storage.ExistsAsync(minio.Options.Buckets.Documents, largeKey, Ct)).ShouldBeTrue();
+        (await Storage.ExistsAsync(rustfs.Options.Buckets.Documents, largeKey, Ct)).ShouldBeTrue();
     }
 
     [Fact]
     public async Task Missing_object_reads_as_null_and_does_not_exist()
     {
-        (await Storage.OpenReadAsync(minio.Options.Buckets.Documents, NewKey(), Ct)).ShouldBeNull();
-        (await Storage.ExistsAsync(minio.Options.Buckets.Documents, NewKey(), Ct)).ShouldBeFalse();
+        (await Storage.OpenReadAsync(rustfs.Options.Buckets.Documents, NewKey(), Ct)).ShouldBeNull();
+        (await Storage.ExistsAsync(rustfs.Options.Buckets.Documents, NewKey(), Ct)).ShouldBeFalse();
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class FileStorageTests(MinioFixture minio)
         process.Refresh();
         var workingSetBefore = process.WorkingSet64;
 
-        var stored = await Storage.PutAsync(minio.Options.Buckets.Quarantine, key, source, "application/octet-stream", Ct);
+        var stored = await Storage.PutAsync(rustfs.Options.Buckets.Quarantine, key, source, "application/octet-stream", Ct);
 
         process.Refresh();
         var managedPeakGrowth = source.PeakManagedMemory - managedBefore;
@@ -120,10 +120,10 @@ public class FileStorageTests(MinioFixture minio)
         managedPeakGrowth.ShouldBeLessThan(50L * 1024 * 1024);
         workingSetGrowth.ShouldBeLessThan(100L * 1024 * 1024); // generous: JIT, HTTP and SDK buffers on first use
         // a multipart object's ETag is "<md5 of the part md5s>-<number of parts>": 40 MB / 8 MB = 5 parts
-        var metadata = await minio.Admin.GetObjectMetadataAsync(minio.Options.Buckets.Quarantine, key, Ct);
+        var metadata = await rustfs.Admin.GetObjectMetadataAsync(rustfs.Options.Buckets.Quarantine, key, Ct);
         metadata.ETag.Trim('"').ShouldEndWith("-5");
 
-        await using var file = await Storage.OpenReadAsync(minio.Options.Buckets.Quarantine, key, Ct);
+        await using var file = await Storage.OpenReadAsync(rustfs.Options.Buckets.Quarantine, key, Ct);
         file.ShouldNotBeNull();
         file.Length.ShouldBe(size);
         (await SHA256.HashDataAsync(file.Content, Ct)).ShouldBe(source.Sha256);
@@ -135,11 +135,11 @@ public class FileStorageTests(MinioFixture minio)
         var key = NewKey();
 
         await Should.ThrowAsync<IOException>(() =>
-            Storage.PutAsync(minio.Options.Buckets.Quarantine, key, new GeneratedStream(20L * 1024 * 1024, failAfter: 12L * 1024 * 1024),
+            Storage.PutAsync(rustfs.Options.Buckets.Quarantine, key, new GeneratedStream(20L * 1024 * 1024, failAfter: 12L * 1024 * 1024),
                 "application/octet-stream", Ct));
 
-        (await Storage.ExistsAsync(minio.Options.Buckets.Quarantine, key, Ct)).ShouldBeFalse();
-        var open = await minio.Admin.ListMultipartUploadsAsync(minio.Options.Buckets.Quarantine, Ct);
+        (await Storage.ExistsAsync(rustfs.Options.Buckets.Quarantine, key, Ct)).ShouldBeFalse();
+        var open = await rustfs.Admin.ListMultipartUploadsAsync(rustfs.Options.Buckets.Quarantine, Ct);
         (open.MultipartUploads ?? []).Where(u => u.Key == key).ShouldBeEmpty();
     }
 
@@ -149,26 +149,26 @@ public class FileStorageTests(MinioFixture minio)
     public async Task Copy_from_quarantine_to_documents_keeps_the_content()
     {
         var content = RandomBytes(64 * 1024);
-        var key = await PutAsync(minio.Options.Buckets.Quarantine, content);
+        var key = await PutAsync(rustfs.Options.Buckets.Quarantine, content);
         var target = NewKey();
 
-        await Storage.CopyAsync(minio.Options.Buckets.Quarantine, key, minio.Options.Buckets.Documents, target, Ct);
+        await Storage.CopyAsync(rustfs.Options.Buckets.Quarantine, key, rustfs.Options.Buckets.Documents, target, Ct);
 
-        (await Storage.ExistsAsync(minio.Options.Buckets.Documents, target, Ct)).ShouldBeTrue();
-        (await ReadAllAsync(minio.Options.Buckets.Documents, target)).ShouldBe(content);
+        (await Storage.ExistsAsync(rustfs.Options.Buckets.Documents, target, Ct)).ShouldBeTrue();
+        (await ReadAllAsync(rustfs.Options.Buckets.Documents, target)).ShouldBe(content);
     }
 
     [Fact]
     public async Task Delete_works_in_quarantine_and_throws_for_every_other_bucket()
     {
-        var quarantined = await PutAsync(minio.Options.Buckets.Quarantine, RandomBytes(1024));
-        await Storage.DeleteAsync(minio.Options.Buckets.Quarantine, quarantined, Ct);
-        (await Storage.ExistsAsync(minio.Options.Buckets.Quarantine, quarantined, Ct)).ShouldBeFalse();
+        var quarantined = await PutAsync(rustfs.Options.Buckets.Quarantine, RandomBytes(1024));
+        await Storage.DeleteAsync(rustfs.Options.Buckets.Quarantine, quarantined, Ct);
+        (await Storage.ExistsAsync(rustfs.Options.Buckets.Quarantine, quarantined, Ct)).ShouldBeFalse();
 
-        foreach (var bucket in new[] { minio.Options.Buckets.Documents, minio.Options.Buckets.Chat })
+        foreach (var bucket in new[] { rustfs.Options.Buckets.Documents, rustfs.Options.Buckets.Chat })
         {
             var key = NewKey();
-            await Storage.CopyAsync(minio.Options.Buckets.Quarantine, await PutAsync(minio.Options.Buckets.Quarantine, RandomBytes(1024)), bucket, key, Ct);
+            await Storage.CopyAsync(rustfs.Options.Buckets.Quarantine, await PutAsync(rustfs.Options.Buckets.Quarantine, RandomBytes(1024)), bucket, key, Ct);
 
             var error = await Should.ThrowAsync<InvalidOperationException>(() => Storage.DeleteAsync(bucket, key, Ct));
 
@@ -183,8 +183,8 @@ public class FileStorageTests(MinioFixture minio)
     public async Task Presigned_url_downloads_with_the_file_name_and_lives_at_most_two_minutes()
     {
         var content = RandomBytes(10 * 1024);
-        var key = await PutAsync(minio.Options.Buckets.Quarantine, content);
-        var url = Storage.GetPresignedDownloadUrl(minio.Options.Buckets.Quarantine, key, TimeSpan.FromMinutes(1), FileName);
+        var key = await PutAsync(rustfs.Options.Buckets.Quarantine, content);
+        var url = Storage.GetPresignedDownloadUrl(rustfs.Options.Buckets.Quarantine, key, TimeSpan.FromMinutes(1), FileName);
 
         using var http = new HttpClient();
         using var response = await http.GetAsync(url, Ct);
@@ -193,7 +193,69 @@ public class FileStorageTests(MinioFixture minio)
         (await response.Content.ReadAsByteArrayAsync(Ct)).ShouldBe(content);
         response.Content.Headers.ContentDisposition?.FileNameStar.ShouldBe(FileName);
         Should.Throw<ArgumentOutOfRangeException>(() =>
-            Storage.GetPresignedDownloadUrl(minio.Options.Buckets.Quarantine, key, TimeSpan.FromMinutes(3), FileName));
+            Storage.GetPresignedDownloadUrl(rustfs.Options.Buckets.Quarantine, key, TimeSpan.FromMinutes(3), FileName));
+    }
+
+    [Fact]
+    public async Task A_range_read_returns_exactly_those_bytes_also_across_a_part_boundary()
+    {
+        // the PDF viewer reads by range (StoredFileResult); a multipart object (8 MB parts) is read across parts 1 and 2
+        var content = RandomBytes(20 * 1024 * 1024);
+        var key = NewKey();
+        await Storage.PutAsync(rustfs.Options.Buckets.Documents, key, new GeneratedStreamOf(content), "application/pdf", Ct);
+
+        foreach (var (from, to) in new[] { (0L, 0L), (1000L, 1999L), (S3FileStorage.PartSize - 10L, S3FileStorage.PartSize + 9L), (content.Length - 5L, content.Length - 1L) })
+        {
+            await using var part = await Storage.OpenReadAsync(rustfs.Options.Buckets.Documents, key, from, to, Ct);
+            part.ShouldNotBeNull();
+            part.Length.ShouldBe(to - from + 1);
+            using var copy = new MemoryStream();
+            await part.Content.CopyToAsync(copy, Ct);
+            copy.ToArray().ShouldBe(content[(int)from..(int)(to + 1)], $"bytes {from}-{to}");
+        }
+
+        (await Storage.OpenReadAsync(rustfs.Options.Buckets.Documents, NewKey(), 0, 9, Ct)).ShouldBeNull();
+    }
+
+    /// <summary>A non-seekable stream over bytes: the length is unknown, so the upload is multipart.</summary>
+    private sealed class GeneratedStreamOf(byte[] bytes) : Stream
+    {
+        private int _position;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => _position; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var n = Math.Min(count, bytes.Length - _position);
+            Array.Copy(bytes, _position, buffer, offset, n);
+            _position += n;
+            return n;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task Objects_are_listed_and_the_chat_bucket_keeps_versions()
+    {
+        // listing (the tests' and operators' check, not the API's) and the versioning rustfs-init sets on the chat bucket
+        var key = NewKey();
+        await Storage.PutAsync(rustfs.Options.Buckets.Chat, key, new MemoryStream(RandomBytes(10)), "text/plain", Ct);
+        await Storage.PutAsync(rustfs.Options.Buckets.Chat, key, new MemoryStream(RandomBytes(11)), "text/plain", Ct);
+
+        var listed = await rustfs.Admin.ListObjectsV2Async(new Amazon.S3.Model.ListObjectsV2Request { BucketName = rustfs.Options.Buckets.Chat, Prefix = key }, Ct);
+        listed.S3Objects.Select(o => o.Key).ShouldBe([key]);
+        var versions = await rustfs.Admin.ListVersionsAsync(new Amazon.S3.Model.ListVersionsRequest { BucketName = rustfs.Options.Buckets.Chat, Prefix = key }, Ct);
+        versions.Versions.Count.ShouldBe(2);
+        (await rustfs.Admin.GetObjectLockConfigurationAsync(new Amazon.S3.Model.GetObjectLockConfigurationRequest { BucketName = rustfs.Options.Buckets.Documents }, Ct))
+            .ObjectLockConfiguration.ObjectLockEnabled.Value.ShouldBe("Enabled");
     }
 
     // ---------------------------------------------------------------- health
@@ -201,10 +263,10 @@ public class FileStorageTests(MinioFixture minio)
     [Fact]
     public async Task Health_check_is_healthy_with_the_three_buckets_and_unhealthy_when_one_is_missing()
     {
-        var healthy = await new StorageHealthCheck(Storage, minio.Options).CheckHealthAsync(new HealthCheckContext(), Ct);
+        var healthy = await new StorageHealthCheck(Storage, rustfs.Options).CheckHealthAsync(new HealthCheckContext(), Ct);
         healthy.Status.ShouldBe(HealthStatus.Healthy, healthy.Description);
 
-        var options = minio.NewOptions();
+        var options = rustfs.NewOptions();
         options.Buckets.Chat = "ash-bucket-that-does-not-exist";
         using var storage = new S3FileStorage(options, new SystemClock());
         var missing = await new StorageHealthCheck(storage, options).CheckHealthAsync(new HealthCheckContext(), Ct);
@@ -223,8 +285,8 @@ public class FileStorageTests(MinioFixture minio)
     public async Task Download_helper_streams_the_object_with_the_safe_headers_and_an_encoded_file_name()
     {
         var content = RandomBytes(200 * 1024);
-        var key = await PutAsync(minio.Options.Buckets.Quarantine, content);
-        var stored = await Storage.OpenReadAsync(minio.Options.Buckets.Quarantine, key, Ct);
+        var key = await PutAsync(rustfs.Options.Buckets.Quarantine, content);
+        var stored = await Storage.OpenReadAsync(rustfs.Options.Buckets.Quarantine, key, Ct);
         stored.ShouldNotBeNull();
         var closed = new DisposeTracker(stored);
         var file = new StoredObject(stored.Content, stored.Length, stored.ContentType, closed);

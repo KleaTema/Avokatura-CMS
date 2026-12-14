@@ -21,10 +21,10 @@ using Shouldly;
 namespace Ash.Tests.Integration;
 
 /// <summary>
-/// Task 033 — POST /api/cases/{id}/documents and the scan job, against MySQL and MinIO. Uses <see cref="CaseSeed"/>'s
+/// Task 033 — POST /api/cases/{id}/documents and the scan job, against MySQL and RustFS. Uses <see cref="CaseSeed"/>'s
 /// ACTIVE case: avokat1 primary, the ministry MONITORING (institucion), DR's lawyer without access.
 /// </summary>
-public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : IntegrationTest(db), IClassFixture<MinioFixture>
+public class DocumentUploadTests(MySqlFixture db, RustFsFixture rustfs) : IntegrationTest(db), IClassFixture<RustFsFixture>
 {
     private const string Primary = "avokat1@ash.local";
     private static readonly byte[] PdfMagic = "%PDF-1.7\n"u8.ToArray();
@@ -47,7 +47,7 @@ public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : Integrat
     private async Task<Ctx> SetupAsync(Action<IServiceCollection>? services = null)
     {
         var seed = await CaseSeed.CreateAsync(Db.AppConnectionString);
-        var factory = new AshApiFactory(Db, configureServices: services, storage: minio.Options);
+        var factory = new AshApiFactory(Db, configureServices: services, storage: rustfs.Options);
         return new Ctx(seed, await PublicIdOf("cases", seed.ActiveCaseId), factory);
     }
 
@@ -145,7 +145,7 @@ public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : Integrat
 
     private async Task<List<string>> QuarantineKeysAsync()
     {
-        var response = await minio.Admin.ListObjectsV2Async(new ListObjectsV2Request { BucketName = minio.Options.Buckets.Quarantine }, Ct);
+        var response = await rustfs.Admin.ListObjectsV2Async(new ListObjectsV2Request { BucketName = rustfs.Options.Buckets.Quarantine }, Ct);
         return (response.S3Objects ?? []).Select(o => o.Key).ToList();
     }
 
@@ -167,7 +167,7 @@ public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : Integrat
         var id = body.GetProperty("documentPublicId").GetGuid();
         var pending = await DocumentAsync(id);
         pending.Status.ShouldBe("PENDING");
-        pending.Bucket.ShouldBe(minio.Options.Buckets.Quarantine);
+        pending.Bucket.ShouldBe(rustfs.Options.Buckets.Quarantine);
         pending.Size.ShouldBe(content.Length);
         pending.Sha256.ShouldBe(SHA256.HashData(content));
         pending.Title.ShouldBe("Padia");
@@ -179,10 +179,10 @@ public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : Integrat
 
         var clean = await DocumentAsync(id);
         clean.Status.ShouldBe("CLEAN");
-        clean.Bucket.ShouldBe(minio.Options.Buckets.Documents);
+        clean.Bucket.ShouldBe(rustfs.Options.Buckets.Documents);
         clean.Key.ShouldBe(pending.Key);
-        (await minio.Storage.ExistsAsync(minio.Options.Buckets.Documents, clean.Key, Ct)).ShouldBeTrue();
-        (await minio.Storage.ExistsAsync(minio.Options.Buckets.Quarantine, clean.Key, Ct)).ShouldBeFalse();
+        (await rustfs.Storage.ExistsAsync(rustfs.Options.Buckets.Documents, clean.Key, Ct)).ShouldBeTrue();
+        (await rustfs.Storage.ExistsAsync(rustfs.Options.Buckets.Quarantine, clean.Key, Ct)).ShouldBeFalse();
         (await Scalar("SELECT scanned_at IS NOT NULL FROM documents")).ShouldBe(1L);
     }
 
@@ -292,7 +292,7 @@ public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : Integrat
 
             text.ShouldContain("Skedari kalon madhësinë maksimale prej 1 MB.");
             (await QuarantineKeysAsync()).ShouldBe(before);
-            var uploads = await minio.Admin.ListMultipartUploadsAsync(minio.Options.Buckets.Quarantine, Ct);
+            var uploads = await rustfs.Admin.ListMultipartUploadsAsync(rustfs.Options.Buckets.Quarantine, Ct);
             (uploads.MultipartUploads ?? []).ShouldBeEmpty();
             (await Scalar("SELECT COUNT(*) FROM documents")).ShouldBe(0L);
         }
@@ -387,9 +387,9 @@ public class DocumentUploadTests(MySqlFixture db, MinioFixture minio) : Integrat
 
         var doc = await DocumentAsync(id);
         doc.Status.ShouldBe("INFECTED");
-        doc.Bucket.ShouldBe(minio.Options.Buckets.Quarantine);
-        (await minio.Storage.ExistsAsync(minio.Options.Buckets.Quarantine, doc.Key, Ct)).ShouldBeTrue(); // left to expire
-        (await minio.Storage.ExistsAsync(minio.Options.Buckets.Documents, doc.Key, Ct)).ShouldBeFalse();
+        doc.Bucket.ShouldBe(rustfs.Options.Buckets.Quarantine);
+        (await rustfs.Storage.ExistsAsync(rustfs.Options.Buckets.Quarantine, doc.Key, Ct)).ShouldBeTrue(); // left to expire
+        (await rustfs.Storage.ExistsAsync(rustfs.Options.Buckets.Documents, doc.Key, Ct)).ShouldBeFalse();
         var rejected = (string)(await Scalar("SELECT summary FROM case_history_events WHERE event_type = 'DOCUMENT_REJECTED'"))!;
         rejected.ShouldBe("Dokumenti \"Prova\" u refuzua: u gjet virus (Eicar-Test-Signature).");
         (await Scalar("SELECT actor_user_id FROM case_history_events WHERE event_type = 'DOCUMENT_REJECTED'")).ShouldBeNull(); // system

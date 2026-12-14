@@ -40,7 +40,7 @@ public sealed class AshApiFactory : WebApplicationFactory<Program>
             : new MySql.Data.MySqlClient.MySqlConnectionStringBuilder(connection) { SslMode = MySql.Data.MySqlClient.MySqlSslMode.Required }.ConnectionString;
         Environment.SetEnvironmentVariable("ConnectionStrings__App", Ssl(db.AppConnectionString));
         Environment.SetEnvironmentVariable("ConnectionStrings__Audit", Ssl(auditConnection ?? db.AuditConnectionString));
-        // object storage (task 032): a MinIO container when given, otherwise not configured
+        // object storage (task 032): a RustFS container when given, otherwise not configured
         Environment.SetEnvironmentVariable("Storage__ServiceUrl", storage?.ServiceUrl ?? string.Empty);
         Environment.SetEnvironmentVariable("Storage__AccessKey", storage?.AccessKey);
         Environment.SetEnvironmentVariable("Storage__SecretKey", storage?.SecretKey);
@@ -54,7 +54,7 @@ public sealed class AshApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("ConnectionStrings__AuditDigest", Ssl(db.AuditDigestConnectionString));
         Environment.SetEnvironmentVariable("ConnectionStrings__Chat", Ssl(db.ChatConnectionString));
         // task 052: outside Development the startup validator wants every required setting — a test host without a
-        // MinIO gets a placeholder endpoint (never contacted by those tests) and the reporting connection
+        // RustFS gets a placeholder endpoint (never contacted by those tests) and the reporting connection
         var production = environment != "Development";
         Environment.SetEnvironmentVariable("ConnectionStrings__Reporting", production ? Ssl(db.AppConnectionString) : null);
         if (production && storage is null)

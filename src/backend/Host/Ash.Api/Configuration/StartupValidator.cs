@@ -30,7 +30,7 @@ public static class StartupValidator
         }
 
         // object storage (task 032)
-        Require("Storage:ServiceUrl", "S3 / MinIO endpoint");
+        Require("Storage:ServiceUrl", "S3 (RustFS) endpoint");
         Require("Storage:AccessKey", "storage account");
         Require("Storage:SecretKey", "storage account, a mounted secret");
         foreach (var bucket in new[] { "Quarantine", "Documents", "Chat" })

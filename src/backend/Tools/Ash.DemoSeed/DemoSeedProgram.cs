@@ -63,7 +63,7 @@ public static class DemoSeedProgram
     }
 }
 
-/// <summary>The real API host (Development, the developer's user secrets: localhost MySQL and MinIO) with the demo clock.</summary>
+/// <summary>The real API host (Development, the developer's user secrets: localhost MySQL and RustFS) with the demo clock.</summary>
 internal sealed class DemoSeedHost(DemoClock clock) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)

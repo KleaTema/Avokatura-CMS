@@ -8,7 +8,7 @@ public sealed class StorageOptions
 {
     public const string Section = "Storage";
 
-    /// <summary>The S3 endpoint the API talks to, e.g. http://localhost:9000 (MinIO) or AKSHI's endpoint.</summary>
+    /// <summary>The S3 endpoint the API talks to, e.g. http://localhost:9000 (RustFS of docker-compose.yml) or http://rustfs:9000 (release bundle).</summary>
     public string? ServiceUrl { get; set; }
 
     /// <summary>
@@ -23,7 +23,7 @@ public sealed class StorageOptions
 
     public string Region { get; set; } = "us-east-1";
 
-    /// <summary>http://host/bucket/key instead of http://bucket.host/key: what MinIO and most S3-compatible stores need.</summary>
+    /// <summary>http://host/bucket/key instead of http://bucket.host/key: what RustFS and most S3-compatible stores need.</summary>
     public bool ForcePathStyle { get; set; } = true;
 
     public StorageBuckets Buckets { get; set; } = new();
