@@ -5,7 +5,7 @@
 #   docker run --rm -e ConnectionStrings__Migrator="Server=…;SslMode=Required;…" ash-migrator:1.2.3
 # (no --local: the LocalScripts — dev users and test data — never run outside development)
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401-noble@sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
 WORKDIR /src
 COPY src/backend/Directory.Packages.props src/backend/Directory.Build.props* src/backend/
 COPY src/backend/Database src/backend/Database
@@ -14,7 +14,7 @@ RUN dotnet restore src/backend/Database/Ash.Database/Ash.Database.csproj
 RUN dotnet publish src/backend/Database/Ash.Database/Ash.Database.csproj -c Release -o /app --no-restore \
     -p:Version=${VERSION} -p:InformationalVersion=${VERSION} -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0.12-noble@sha256:b89586dc17781f25531909993658aa8161205ae38b8cec8847df4a8221a403d5 AS runtime
+FROM mcr.microsoft.com/dotnet/runtime:10.0.16-noble@sha256:521b9fe16b7ddb58d74c6b8c2a9a5cce1c1b75cfa9a76a51086a88362a10f4d8 AS runtime
 ARG VERSION=0.0.0-local
 LABEL org.opencontainers.image.title="ash-migrator" org.opencontainers.image.version="${VERSION}"
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false DOTNET_EnableDiagnostics=0

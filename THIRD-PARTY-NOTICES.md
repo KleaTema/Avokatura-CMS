@@ -34,7 +34,7 @@ reviewed.
 | MailKit | 4.18.2 | MIT |
 | Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.14 | MIT |
 | Microsoft.AspNetCore.OpenApi | 10.0.14 | MIT |
-| Microsoft.Bcl.Cryptography | 10.0.2 | MIT |
+| Microsoft.Bcl.Cryptography | 10.0.16 | MIT |
 | Microsoft.EntityFrameworkCore | 10.0.12 | MIT |
 | Microsoft.EntityFrameworkCore.Abstractions | 10.0.12 | MIT |
 | Microsoft.EntityFrameworkCore.Analyzers | 10.0.12 | MIT |

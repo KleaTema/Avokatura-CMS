@@ -6,7 +6,7 @@
 # The API never runs migrations: that is the migrator image (deploy/docker/migrator.Dockerfile).
 # Base images pinned by tag AND digest (refresh: deploy/README.md, "Updating the base images").
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401-noble@sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
 WORKDIR /src
 COPY src/backend/Directory.Packages.props src/backend/Directory.Build.props* src/backend/
 COPY src/backend/BuildingBlocks src/backend/BuildingBlocks
@@ -18,7 +18,7 @@ RUN dotnet restore src/backend/Host/Ash.Api/Ash.Api.csproj
 RUN dotnet publish src/backend/Host/Ash.Api/Ash.Api.csproj -c Release -o /app --no-restore \
     -p:Version=${VERSION} -p:InformationalVersion=${VERSION} -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.12-noble@sha256:222759b391a1aaf241166672c8f99b2d4ada452e7b5319f3c6e8f265a37b5ad4 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7 AS runtime
 ARG VERSION=0.0.0-local
 LABEL org.opencontainers.image.title="ash-api" org.opencontainers.image.version="${VERSION}"
 ENV ASPNETCORE_HTTP_PORTS=8080 \

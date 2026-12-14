@@ -13,6 +13,8 @@
 	<PackageVersion Include="Scalar.AspNetCore" Version="2.18.3" />
 	<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
 	<PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+	<!-- security pin (CVE-2026-128145): the transitive 10.0.2 of Microsoft.IdentityModel is vulnerable; remove once JwtBearer brings >= 10.0.16 -->
+	<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 	<PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
 	<!-- task 049: the chat hub tests connect a real SignalR client to the test server -->
 	<PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.14" />
