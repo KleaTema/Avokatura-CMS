@@ -695,10 +695,12 @@ public sealed class ChatService(
     private async Task<ChatConversation> ToConversationAsync(ConversationRow c, ulong lastRead, CancellationToken ct)
     {
         var title = string.Empty;
+        string? caseObject = null;
         Guid? casePublicId = null;
         if (c.CaseId is { } caseId && await cases.GetAsync((long)caseId, ct) is { } summary)
         {
-            title = string.IsNullOrEmpty(summary.CourtName) ? summary.CaseCode : $"{summary.CaseCode} · {summary.CourtName}";
+            title = summary.CaseCode;
+            caseObject = string.IsNullOrWhiteSpace(summary.ObjectText) ? null : summary.ObjectText;
             casePublicId = summary.PublicId;
         }
 
@@ -717,7 +719,7 @@ public sealed class ChatService(
         }
 
         var unread = await UnreadAsync(c.Id, lastRead, ct);
-        return new ChatConversation(c.PublicId, c.ConversationType, casePublicId, title, c.IsReadOnly, c.LastMessageAt,
+        return new ChatConversation(c.PublicId, c.ConversationType, casePublicId, title, caseObject, c.IsReadOnly, c.LastMessageAt,
             preview, Math.Min(unread, UnreadCap), unread > UnreadCap);
     }
 

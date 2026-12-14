@@ -62,13 +62,13 @@ internal sealed class CaseLookup(CasesDbContext db, IReferenceData reference) : 
 
     private async Task<CaseSummary?> SummaryAsync(IQueryable<Case> cases, CancellationToken ct)
     {
-        var c = await cases.Select(x => new { x.Id, x.PublicId, x.CaseCode, x.CourtId, x.OfficeId }).SingleOrDefaultAsync(ct);
+        var c = await cases.Select(x => new { x.Id, x.PublicId, x.CaseCode, x.CourtId, x.OfficeId, x.ObjectText }).SingleOrDefaultAsync(ct);
         if (c is null)
         {
             return null;
         }
 
         var court = await reference.GetCourt(c.CourtId, ct);
-        return new CaseSummary((long)c.Id, c.PublicId, c.CaseCode, court?.Name ?? string.Empty, c.OfficeId);
+        return new CaseSummary((long)c.Id, c.PublicId, c.CaseCode, court?.Name ?? string.Empty, c.OfficeId, c.ObjectText);
     }
 }

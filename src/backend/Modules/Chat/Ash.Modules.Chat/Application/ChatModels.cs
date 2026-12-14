@@ -17,12 +17,13 @@ public sealed record ChatMessage(
     DateTime CreatedAt,
     DateTime? EditedAt);
 
-/// <summary>A conversation in "my conversations": the case chat's title is the case code and the court.</summary>
+/// <summary>A conversation in "my conversations": the case chat's title is the case code; the UI shows the case's object after it.</summary>
 public sealed record ChatConversation(
     Guid Id,
     string Type,
     Guid? CasePublicId,
     string Title,
+    string? CaseObject,
     bool IsReadOnly,
     DateTime? LastMessageAt,
     string? LastMessagePreview,

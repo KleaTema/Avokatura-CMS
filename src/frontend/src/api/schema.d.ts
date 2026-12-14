@@ -3093,6 +3093,7 @@ export interface components {
             /** Format: uuid */
             casePublicId: null | string;
             title: string;
+            caseObject: null | string;
             isReadOnly: boolean;
             /** Format: date-time */
             lastMessageAt: null | string;

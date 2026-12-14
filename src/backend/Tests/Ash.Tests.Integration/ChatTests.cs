@@ -232,7 +232,11 @@ public class ChatTests(MySqlFixture db) : IntegrationTest(db)
         var item = list.GetProperty("items").EnumerateArray().Single();
         item.GetProperty("unread").GetInt32().ShouldBe(1);
         item.GetProperty("lastMessagePreview").GetString().ShouldBe("Përshëndetje, seanca u shty.");
-        item.GetProperty("title").GetString()!.ShouldContain("Gjykata e Shkallës së Parë Tiranë");
+        // the title is the case code; the case's object comes beside it (shown in bold), the court no longer
+        var code = item.GetProperty("title").GetString()!;
+        var objectText = (string?)await Scalar($"SELECT object_text FROM cases WHERE case_code = '{code}'");
+        objectText.ShouldNotBeNullOrWhiteSpace();
+        item.GetProperty("caseObject").GetString().ShouldBe(objectText);
 
         var reply = await SendOk(avokat2, conversation, "Faleminderit.");
         await hub1.WaitForAsync("message.new", p => HasBody(p, "Faleminderit."));

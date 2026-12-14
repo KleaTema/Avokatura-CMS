@@ -32,6 +32,27 @@ const t = sq.chat
 /** Header + thread + composer fill the screen below the page header. */
 const THREAD_HEIGHT = { xs: 'calc(100dvh - 200px)', md: 'calc(100dvh - 230px)' }
 
+/** "2026-766059/1 · <b>object</b>": the case code, then the case's object in bold. */
+function ConversationTitle({ c }: { c: ChatConversation }) {
+  return (
+    <>
+      {c.title}
+      {c.caseObject && (
+        <>
+          {' · '}
+          <Box component="strong" sx={{ fontWeight: 700 }}>
+            {c.caseObject}
+          </Box>
+        </>
+      )}
+    </>
+  )
+}
+
+function titleText(c: ChatConversation): string {
+  return c.caseObject ? `${c.title} · ${c.caseObject}` : c.title
+}
+
 function ConversationRow({ c, selected, onOpen }: { c: ChatConversation; selected: boolean; onOpen: () => void }) {
   const unread = Number(c.unread)
   return (
@@ -43,8 +64,8 @@ function ConversationRow({ c, selected, onOpen }: { c: ChatConversation; selecte
     >
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
-          <Typography variant="subtitle2" noWrap sx={{ flex: 1, fontWeight: unread ? 700 : 600 }}>
-            {c.title}
+          <Typography variant="subtitle2" noWrap sx={{ flex: 1, fontWeight: unread ? 700 : 500 }}>
+            <ConversationTitle c={c} />
           </Typography>
           {c.lastMessageAt && (
             <Tooltip title={formatDateTime(c.lastMessageAt)}>
@@ -153,7 +174,7 @@ export function ChatPage() {
   // a conversation in the URL that is not (or no longer) in my list still opens: the API decides — a 403 shows
   // "Nuk jeni më pjesë e kësaj bisede." (the fallback when the live participants.changed was missed)
   const thread = selectedId ? (
-    <Paper variant="outlined" component="section" aria-label={selected?.title ?? t.messages} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+    <Paper variant="outlined" component="section" aria-label={selected ? titleText(selected) : t.messages} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5, py: 1, borderBottom: `1px solid ${tokens.color.cardBorder}` }}>
         {narrow && (
           <Tooltip title={t.back}>
@@ -176,7 +197,7 @@ export function ChatPage() {
             overflow: 'hidden',
           }}
         >
-          {selected?.title}
+          {selected && <ConversationTitle c={selected} />}
         </Typography>
         {selected?.casePublicId && (
           <Button size="small" component={Link} to={`/cases/${selected.casePublicId}/chat`}>

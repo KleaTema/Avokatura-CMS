@@ -4,7 +4,7 @@ namespace Ash.Modules.Cases.Contracts;
 /// A case as a notification needs it (task 040): ids, code and court — never its object or other content. The internal
 /// id only for foreign keys (notifications.case_id).
 /// </summary>
-public sealed record CaseSummary(long Id, Guid PublicId, string CaseCode, string CourtName, long OfficeId);
+public sealed record CaseSummary(long Id, Guid PublicId, string CaseCode, string CourtName, long OfficeId, string ObjectText = "");
 
 /// <summary>A current assignment: the user's internal id and the case role (PRIMARY_LAWYER, SECONDARY_LAWYER, …).</summary>
 public sealed record CaseMember(long UserId, string Role);
