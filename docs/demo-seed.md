@@ -13,7 +13,7 @@ dotnet run --project src/backend/Tools/Ash.DemoSeed
 ```
 
 with `ASPNETCORE_ENVIRONMENT=Development` (PowerShell: `$env:ASPNETCORE_ENVIRONMENT = "Development"`). Stop the API
-first or not: the seed hosts its own copy of the API in-process, with the API's user secrets (localhost MySQL, MinIO).
+first or not: the seed hosts its own copy of the API in-process, with the API's user secrets (localhost MySQL, RustFS).
 
 It refuses to run:
 - outside Development;

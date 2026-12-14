@@ -95,7 +95,7 @@ and for report access (042/044). The ids below are unique; the old number is kep
 ## AKSHI questions — storage (task 032)
 
 Questions for AKSHI's infrastructure team. Until answered, the code uses the default and carries `TODO(akshi-q-storage)`
-(in `Ash.Infrastructure/Storage/IFileStorage.cs` and `S3FileStorage.cs`). Locally, MinIO (docker-compose) stands in.
+(in `Ash.Infrastructure/Storage/IFileStorage.cs` and `S3FileStorage.cs`). Locally and in the release bundle, RustFS (docker-compose) is the storage.
 
 | Id | Question (sq) | Question (en) | Default implemented |
 |---|---|---|---|

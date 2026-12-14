@@ -204,28 +204,29 @@ apart; complete one as *U zhvillua*, one as *U shty*, one as *U anulua*; leave o
     në 62 ditë."; as kryetar `officeId` / `lawyerId` of another office → 403; as institucion any `lawyerId` → 403.
 
 ## 032 — File storage (backend; documents use it from task 034)
-Nothing to click yet: the storage is checked through the health endpoint and the MinIO console. The automated part is
-`FileStorageTests` (MinIO in Testcontainers: upload, 40 MB multipart, copy, delete rule, presigned URL, health,
-download headers).
-**Setup:** `docker compose up -d` (MinIO on :9000, console on :9001, `minio-init` creates the buckets), then once:
-`dotnet user-secrets set "Storage:AccessKey" "ash_minio" --project src/backend/Host/Ash.Api` and
-`dotnet user-secrets set "Storage:SecretKey" "ash_minio_local_pw" --project src/backend/Host/Ash.Api`; restart the API.
+Nothing to click yet: the storage is checked through the health endpoint and the RustFS console. The automated part is
+`FileStorageTests` (RustFS in Testcontainers: upload, 40 MB multipart, range reads, copy, delete rule, presigned URL,
+health, download headers) and `StorageReadinessTests` (RustFS stopped → /health/ready 503).
+**Setup:** `docker compose up -d` (RustFS on :9000, console on http://localhost:9001/rustfs/console/, `rustfs-init`
+creates the buckets), then once:
+`dotnet user-secrets set "Storage:AccessKey" "ash_s3" --project src/backend/Host/Ash.Api` and
+`dotnet user-secrets set "Storage:SecretKey" "ash_s3_local_pw" --project src/backend/Host/Ash.Api`; restart the API.
 1. http://localhost:5004/health → "Healthy" (mysql and storage).
-2. Stop MinIO (`docker stop ash-minio`) → /health "Unhealthy"; start it again → "Healthy".
-3. In the MinIO console (http://localhost:9001, user `ash_minio`) delete the bucket `ash-chat-files` → /health
-   "Unhealthy"; run `docker compose up minio-init` → the bucket is back and /health "Healthy".
+2. Stop RustFS (`docker stop ash-rustfs`) → /health and /health/ready "Unhealthy" (503); start it again → "Healthy".
+3. In the RustFS console (http://localhost:9001/rustfs/console/, login `ash_s3` / `ash_s3_local_pw`) delete the bucket
+   `ash-chat-files` → /health "Unhealthy"; run `docker compose up rustfs-init` → the bucket is back and /health "Healthy".
 4. Remove the user-secrets keys → the API still starts; /health "Unhealthy" (storage not configured).
 5. The API log (logs/ash-*.log) and the console never show the access or secret key.
 
 ## 033 — Document upload (backend; the screen comes with task 035)
 Until the screen exists, upload with curl (fields BEFORE the file). The automated part is `DocumentUploadTests` and
-`ClamAvScannerTests`. **Setup:** as for 032 (MinIO + user-secrets). Scanner: Development uses NoOp (every file CLEAN);
+`ClamAvScannerTests`. **Setup:** as for 032 (RustFS + user-secrets). Scanner: Development uses NoOp (every file CLEAN);
 for a real scan run `docker compose --profile av up -d clamav` (the first start downloads the signatures for several
 minutes) and start the API with `Scanner__Mode=ClamAv`.
 Upload as avokat1 to an ACTIVE case of theirs (`{id}` = the case's public id from the address bar):
 `curl -H "X-Dev-User: avokat1@ash.local" -F documentTypeCode=PADI_PROVA -F title=Padia -F "file=@padia.pdf" http://localhost:5004/api/cases/{id}/documents`
 1. → 201 `{ documentPublicId, scanStatus: "PENDING", warnings: [] }`. Within ~5 s the row in `documents` becomes CLEAN,
-   `storage_bucket` = ash-documents; the MinIO console shows the object in `ash-documents` and no longer in
+   `storage_bucket` = ash-documents; the RustFS console shows the object in `ash-documents` and no longer in
    `ash-uploads-quarantine`. *Historiku* shows "Dokumenti u ngarkua: Padia (Padi / Prova, … KB)." (no storage key).
 2. The same file again → 201 with the warning "Ky dokument është ngarkuar më parë më {data} si "Padia"."
 3. An .exe renamed to .pdf → 400 "Lloji i skedarit nuk lejohet"; a .txt → the same.
@@ -263,14 +264,14 @@ With the API (curl / Swagger, `X-Dev-User`); upload a few documents first (033).
    with `details.Mode` = download / preview.
 7. As the primary lawyer: `DELETE /api/documents/{doc}` with `{"reason":"U ngarkua gabim."}` → 200; the document
    leaves the list, download → 404, *Historiku* "Dokumenti u hoq: … Arsyeja: …"; the row keeps deleted_at /
-   deleted_by / delete_reason and the object stays in MinIO.
+   deleted_by / delete_reason and the object stays in RustFS.
 8. Without a reason, or with more than 300 characters → 400. As the secondary lawyer → 403. As a user without access
    to the dossier → 404. On a CLOSED level → 409.
 9. A document linked as the decision (`case_decisions.decision_document_id`) or the security measure
    (`case_security_measures.document_id`) → 409 "Dokumenti është i lidhur me vendimin / masën e sigurimit…".
 
 ## 035 — The Dokumentet tab (and the acceptance flow with Seancat)
-**Setup:** as 032/033 (MinIO, user-secrets); Development scans with NoOp, so a file becomes *Gati* within ~5 s.
+**Setup:** as 032/033 (RustFS, user-secrets); Development scans with NoOp, so a file becomes *Gati* within ~5 s.
 **User:** avokat1, an ACTIVE case of theirs.
 1. Acceptance: on *Seancat* add a hearing → the tab reads *Seancat (n+1)*; open *Dokumentet* (no page reload),
    upload a PDF → *Dokumentet (n+1)*; both without leaving the case page.

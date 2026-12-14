@@ -4,7 +4,7 @@
 **Depends on:** [004](004-api-host-pipeline.md)
 
 ## Goal
-One `IFileStorage` used by documents and chat, working with MinIO locally and AKSHI's S3-compatible storage in production.
+One `IFileStorage` used by documents and chat, working with RustFS (locally and in the release bundle) or any S3-compatible storage.
 
 ## Context
 - Buckets: `ash-uploads-quarantine` (1-day expiry), `ash-documents` (object lock, governance mode), `ash-chat-files`.
@@ -19,7 +19,7 @@ One `IFileStorage` used by documents and chat, working with MinIO locally and AK
 2. Health check for storage reachability.
 
 ## Acceptance criteria
-- [ ] Integration test against MinIO (Testcontainers or the compose instance) uploads, copies and downloads a file.
+- [ ] Integration test against RustFS (Testcontainers or the compose instance) uploads, copies and downloads a file.
 
 ## Out of scope
 - Anything not listed above.
