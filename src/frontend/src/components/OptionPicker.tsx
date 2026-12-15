@@ -10,7 +10,7 @@ export interface PickerOption {
 /**
  * Autocomplete for a known list of options (more than ~10): the whole list opens at once, typing filters it from the
  * 2nd letter (pickerMatches: substring, case- and accent-insensitive).
- * value '' = nothing chosen ("Të gjitha" with `filter`, "— Asnjë —" for an optional field; see AppAutocomplete).
+ * value '' = nothing chosen ("Të gjitha" with `filter`, "— Asnjë —" otherwise, also for a required field; see AppAutocomplete).
  */
 export function OptionPicker({
   options,

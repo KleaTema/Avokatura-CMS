@@ -12,7 +12,9 @@ export interface SelectOption {
 /**
  * The only plain select of the app (short fixed lists; longer ones use AppAutocomplete). value '' = nothing chosen.
  * - `filter`: the first option "Të gjitha" ('' = no filter), shown as the value when nothing is chosen.
- * - `required`: no empty option; until something is chosen only the label shows.
+ * - `required`: the first option "— Asnjë —" too, so a choice can always be taken back (the form then shows its
+ *   message); until something is chosen only the label shows.
+ * - `hideRequiredMark` (a select that always has a value, not a form field): no empty option.
  * - neither (optional field): the first option "— Asnjë —" sets ''.
  * A value that is not among the options (e.g. a list still loading) shows as empty instead of an MUI warning.
  */
@@ -79,7 +81,7 @@ export function AppSelect({
         inputLabel: { ...(filter ? { shrink: true } : {}), ...(hideRequiredMark ? { required: false } : {}) },
       }}
     >
-      {!required && (
+      {!hideRequiredMark && (
         <MenuItem value="">{filter ? sq.common.all : sq.common.none}</MenuItem>
       )}
       {options.map((o) => (

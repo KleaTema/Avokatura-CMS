@@ -5,7 +5,8 @@ import { sq } from '../../i18n/sq'
 /**
  * How an empty choice works (the same rule as AppSelect):
  * - `filter`: the first option "Të gjitha" means no filter; with nothing chosen the field shows "Të gjitha".
- * - `required`: no empty option and no clear (×) — the user can still pick another option.
+ * - `required`: like an optional field — "— Asnjë —" and the clear (×), so a choice can always be taken back; the
+ *   form then shows its message.
  * - neither (an optional field): the first option "— Asnjë —" and the clear (×) icon empty the field.
  */
 export interface EmptyChoice {
@@ -78,13 +79,13 @@ export function AppAutocomplete<T>({
   placeholder?: string
 }) {
   const emptyLabel = filter ? sq.common.all : sq.common.none
-  const items: Item<T>[] = [...(required ? [] : [EMPTY]), ...options.map((option) => ({ empty: false, option }))]
+  const items: Item<T>[] = [EMPTY, ...options.map((option) => ({ empty: false, option }))]
   const selected: Item<T> | null = value === null ? null : { empty: false, option: value }
   const labelOf = (item: Item<T>) => (item.empty ? emptyLabel : getOptionLabel(item.option))
   const keyOf = (item: Item<T>) => (item.empty ? '' : `o:${getOptionKey(item.option)}`)
 
   return (
-    <Autocomplete<Item<T>, false, boolean>
+    <Autocomplete<Item<T>, false, false>
       options={items}
       value={selected}
       onChange={(_, picked) => onChange(picked && !picked.empty ? picked.option : null)}
@@ -103,7 +104,7 @@ export function AppAutocomplete<T>({
         const kept = filterOptions ? filterOptions(real, state.inputValue) : real
         const keptItems = kept.map((option) => ({ empty: false, option }))
         // the empty choice stays first while nothing is typed
-        return !required && state.inputValue.trim() === '' ? [EMPTY, ...keptItems] : keptItems
+        return state.inputValue.trim() === '' ? [EMPTY, ...keptItems] : keptItems
       }}
       renderOption={(props: HTMLAttributes<HTMLLIElement> & { key: string }, item: Item<T>, _state: AutocompleteRenderOptionState) => {
         const { key, ...rest } = props
@@ -113,7 +114,6 @@ export function AppAutocomplete<T>({
           </li>
         )
       }}
-      disableClearable={required}
       disabled={disabled}
       size={size}
       loading={loading}

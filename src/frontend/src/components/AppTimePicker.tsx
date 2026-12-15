@@ -8,7 +8,7 @@ import { useClickToOpen } from '../lib/useClickToOpen'
 /**
  * The app's time picker: 24h HH:mm, hour and minute lists (minutes in steps of 5) instead of the analog clock;
  * a typed minute outside the steps is still accepted. Opens like AppDatePicker: a click anywhere in the field, not
- * on Tab; Escape closes it; choosing the minute closes it. Values are built on TIME_REFERENCE (only HH:mm counts).
+ * on Tab; Escape closes it; choosing the minute closes it. The × clears it, as everywhere. Values are built on TIME_REFERENCE (only HH:mm counts).
  */
 export function AppTimePicker({
   value,
@@ -55,7 +55,7 @@ export function AppTimePicker({
         minTime={minTime?.isValid() ? minTime : undefined}
         maxTime={maxTime?.isValid() ? maxTime : undefined}
         viewRenderers={{ hours: renderMultiSectionDigitalClockTimeView, minutes: renderMultiSectionDigitalClockTimeView }}
-        slotProps={{ textField: { required, error, helperText, inputRef, autoFocus, fullWidth } }}
+        slotProps={{ field: { clearable: true }, textField: { required, error, helperText, inputRef, autoFocus, fullWidth } }}
       />
     </Box>
   )

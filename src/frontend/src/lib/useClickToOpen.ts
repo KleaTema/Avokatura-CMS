@@ -11,7 +11,8 @@ export function useClickToOpen() {
 
   const onClick = (e: MouseEvent) => {
     // detail = 0 for clicks synthesized by the keyboard; clicks in the popup bubble here through the React
-    // portal but are not inside the field's DOM, so choosing a date never reopens the picker
+    // portal but are not inside the field's DOM, so choosing a date never reopens the picker; the clear (×) only clears
+    if (e.target instanceof Element && e.target.closest('.clearButton')) return
     if (e.detail > 0 && e.target instanceof Node && anchorRef.current?.contains(e.target)) setOpen(true)
   }
 

@@ -7,7 +7,8 @@ import { useClickToOpen } from '../lib/useClickToOpen'
 /**
  * The app's date picker: DD.MM.YYYY (Albanian locale from DatesProvider), calendar popup on desktop and dialog on
  * mobile. A click anywhere in the field opens it; Tab only focuses the field for typing; Escape closes it and keeps
- * the focus in the field; choosing a date closes it. `minDate`/`maxDate` limit the calendar — the form gives the
+ * the focus in the field; choosing a date closes it. The × clears it (every field can be left empty again; a
+ * required one then shows its message). `minDate`/`maxDate` limit the calendar — the form gives the
  * message.
  */
 export function AppDatePicker({
@@ -52,7 +53,7 @@ export function AppDatePicker({
         format="DD.MM.YYYY"
         minDate={minDate?.isValid() ? minDate : undefined}
         maxDate={maxDate?.isValid() ? maxDate : undefined}
-        slotProps={{ textField: { required, error, helperText, inputRef, autoFocus, size, fullWidth } }}
+        slotProps={{ field: { clearable: true }, textField: { required, error, helperText, inputRef, autoFocus, size, fullWidth } }}
       />
     </Box>
   )

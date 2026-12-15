@@ -6,7 +6,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  MenuItem,
   Stack,
   TextField,
 } from '@mui/material'
@@ -23,6 +22,7 @@ import {
 import { sq } from '../i18n/sq'
 import { formatTiraneDate } from '../lib/dates'
 import { useSaveOutcome } from './caseData/useSaveOutcome'
+import { AppSelect } from './ui/AppSelect'
 import { useFullScreenDialog } from './ui/dialog'
 import { SuccessToast } from './ui/SuccessToast'
 
@@ -284,21 +284,15 @@ function ChangeOfficeDialog({
         <Stack spacing={2} sx={{ pt: 1 }}>
           {outcome.feedback}
           <DialogContentText>{t.changeOfficeExplain(currentOffice)}</DialogContentText>
-          <TextField
-            select
+          <AppSelect
             label={t.office}
             value={office}
-            onChange={(e) => setOffice(e.target.value)}
+            onChange={setOffice}
             required
             error={touched && !office}
             helperText={touched && !office ? t.officeRequired : undefined}
-          >
-            {(offices.data?.offices ?? []).map((o) => (
-              <MenuItem key={o.publicId} value={o.publicId}>
-                {o.name}
-              </MenuItem>
-            ))}
-          </TextField>
+            options={(offices.data?.offices ?? []).map((o) => ({ value: o.publicId, label: o.name }))}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>
