@@ -13,7 +13,6 @@ import {
   FormControlLabel,
   FormHelperText,
   Radio,
-  RadioGroup,
   Stack,
   Step,
   StepButton,
@@ -56,6 +55,7 @@ import { AppSelect } from './ui/AppSelect'
 import { ConflictAlert } from './ui/ConflictAlert'
 import { preventEnterSubmit, useFullScreenDialog } from './ui/dialog'
 import { StatusChip } from './ui/StatusChip'
+import { AppRadioGroup } from './ui/AppRadioGroup'
 
 const t = sq.cases.page.closeDialog
 const v = sq.cases.page.decision
@@ -501,10 +501,10 @@ export function CloseCaseDialog({
                       ) : (documents.data ?? []).length === 0 ? (
                         <Typography color="text.secondary">{t.noDocuments}</Typography>
                       ) : (
-                        <RadioGroup
+                        <AppRadioGroup
                           aria-label={t.pickTitle}
                           value={documentId}
-                          onChange={(e) => setValue('documentPublicId', e.target.value, { shouldValidate: true })}
+                          onChange={(value) => setValue('documentPublicId', value, { shouldValidate: true })}
                         >
                           {(documents.data ?? []).map((d) => (
                             <FormControlLabel
@@ -522,7 +522,7 @@ export function CloseCaseDialog({
                               }
                             />
                           ))}
-                        </RadioGroup>
+                        </AppRadioGroup>
                       )}
                       {errors.documentPublicId && <FormHelperText error>{errors.documentPublicId.message}</FormHelperText>}
                     </>

@@ -8,9 +8,9 @@ import {
   DialogTitle,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   FormLabel,
   Radio,
-  RadioGroup,
   Stack,
   Typography,
 } from '@mui/material'
@@ -21,6 +21,7 @@ import { sq } from '../i18n/sq'
 import { useSaveOutcome } from './caseData/useSaveOutcome'
 import { AppSelect } from './ui/AppSelect'
 import { preventEnterSubmit, useFullScreenDialog } from './ui/dialog'
+import { AppRadioGroup } from './ui/AppRadioGroup'
 
 const t = sq.cases.institutions
 /** Feedback 26.11.2026 item 4: Delegim (default) or Relatim — functionally identical, only the category and the words. */
@@ -41,7 +42,8 @@ export function DelegateDialog({
   onClose: () => void
   onDone: (institutionName: string, mode: DelegationMode) => void
 }) {
-  const [mode, setMode] = useState<DelegationMode>('DELEGIM')
+  const [mode, setMode] = useState<DelegationMode | ''>('DELEGIM')
+  const [modeMissing, setModeMissing] = useState(false)
   const caseId = detail.header.publicId
   const delegate = useDelegateCase(caseId)
   const outcome = useSaveOutcome(caseId)
@@ -53,10 +55,9 @@ export function DelegateDialog({
   const submit = async () => {
     if (delegate.isPending) return
     outcome.reset()
-    if (!institution) {
-      setMissing(true)
-      return
-    }
+    if (!mode) setModeMissing(true)
+    if (!institution) setMissing(true)
+    if (!mode || !institution) return
     try {
       const result = await delegate.mutateAsync({ institutionPublicId: institution, mode, rowVersion: Number(detail.header.rowVersion) })
       onDone(result.institutionName, mode)
@@ -80,22 +81,28 @@ export function DelegateDialog({
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             {outcome.feedback}
-            <FormControl>
+            <FormControl required error={modeMissing}>
               <FormLabel id="delegation-mode">{t.mode}</FormLabel>
-              <RadioGroup
+              <AppRadioGroup
                 row
                 aria-labelledby="delegation-mode"
                 value={mode}
-                onChange={(e) => setMode(e.target.value === 'RELATIM' ? 'RELATIM' : 'DELEGIM')}
+                onChange={(value) => {
+                  setMode(value === 'RELATIM' || value === 'DELEGIM' ? value : '')
+                  setModeMissing(false)
+                }}
               >
                 {MODES.map((m) => (
                   <FormControlLabel key={m} value={m} control={<Radio />} label={t.modes2[m]} />
                 ))}
-              </RadioGroup>
+              </AppRadioGroup>
+              {modeMissing && <FormHelperText>{sq.common.chooseOption}</FormHelperText>}
             </FormControl>
-            <Typography variant="body2" color="text.secondary">
-              {t.modeExplain[mode]}
-            </Typography>
+            {mode && (
+              <Typography variant="body2" color="text.secondary">
+                {t.modeExplain[mode]}
+              </Typography>
+            )}
             {monitoring.length === 0 ? (
               <Alert severity="info">{t.noMonitoring}</Alert>
             ) : (
@@ -124,7 +131,7 @@ export function DelegateDialog({
             color="secondary"
             disabled={delegate.isPending || outcome.refreshing || monitoring.length === 0}
           >
-            {t.confirmDelegate[mode]}
+            {t.confirmDelegate[mode || 'DELEGIM']}
           </Button>
         </DialogActions>
       </Box>

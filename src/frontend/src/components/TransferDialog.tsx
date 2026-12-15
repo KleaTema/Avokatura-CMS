@@ -10,11 +10,11 @@ import {
   DialogContent,
   DialogTitle,
   FormControl,
+  FormHelperText,
   FormControlLabel,
   FormLabel,
   Paper,
   Radio,
-  RadioGroup,
   Stack,
   TextField,
   Typography,
@@ -36,6 +36,7 @@ import { useSaveOutcome } from './caseData/useSaveOutcome'
 import { AppAutocomplete } from './ui/AppAutocomplete'
 import { CaseCode } from './ui/CaseCode'
 import { preventEnterSubmit, useFullScreenDialog } from './ui/dialog'
+import { AppRadioGroup } from './ui/AppRadioGroup'
 
 const t = sq.cases.transfer
 const MAX_REASON = 500
@@ -50,7 +51,7 @@ interface PrimaryOption {
 
 interface TransferValues {
   newPrimary: PrimaryOption | null
-  secondaryAction: SecondaryAction
+  secondaryAction: SecondaryAction | ''
   newSecondary: AssignableLawyer | null
   oldPrimaryToSecondary: boolean
   reason: string
@@ -59,12 +60,13 @@ interface TransferValues {
 const schema = z
   .object({
     newPrimary: z.custom<PrimaryOption | null>(),
-    secondaryAction: z.enum(['keep', 'change', 'remove']),
+    secondaryAction: z.enum(['keep', 'change', 'remove']).or(z.literal('')),
     newSecondary: z.custom<AssignableLawyer | null>(),
     oldPrimaryToSecondary: z.boolean(),
     reason: z.string().refine((s) => s.trim().length <= MAX_REASON, t.reasonTooLong),
   })
   .superRefine((x, ctx) => {
+    if (!x.oldPrimaryToSecondary && x.secondaryAction === '') ctx.addIssue({ code: 'custom', path: ['secondaryAction'], message: sq.common.chooseOption })
     if (!x.oldPrimaryToSecondary && x.secondaryAction === 'change' && x.newSecondary === null) {
       ctx.addIssue({ code: 'custom', path: ['newSecondary'], message: t.secondaryRequired })
     }
@@ -183,7 +185,7 @@ export function TransferDialog({
         ? { action: 'set', userPublicId: currentPrimary.userPublicId }
         : x.secondaryAction === 'change'
           ? { action: 'set', userPublicId: x.newSecondary?.publicId ?? null }
-          : { action: x.secondaryAction, userPublicId: null }
+          : { action: x.secondaryAction === '' ? 'keep' : x.secondaryAction, userPublicId: null }
     try {
       await transfer.mutateAsync({
         newPrimaryUserPublicId: x.newPrimary?.lawyer.publicId ?? null,
@@ -252,7 +254,7 @@ export function TransferDialog({
               />
 
               {/* the secondary */}
-              <FormControl component="fieldset" disabled={oldPrimaryToSecondary}>
+              <FormControl component="fieldset" disabled={oldPrimaryToSecondary} error={!!errors.secondaryAction}>
                 <FormLabel component="legend">
                   {t.secondary}
                   {currentSecondary ? `: ${currentSecondary.name}` : `: ${t.none}`}
@@ -261,7 +263,7 @@ export function TransferDialog({
                   name="secondaryAction"
                   control={control}
                   render={({ field }) => (
-                    <RadioGroup row value={field.value} onChange={(e) => field.onChange(e.target.value)}>
+                    <AppRadioGroup row value={field.value} onChange={field.onChange}>
                       <FormControlLabel value="keep" control={<Radio />} label={t.keep} />
                       <FormControlLabel value="change" control={<Radio />} label={t.change} />
                       {/* its own `disabled` overrides the fieldset's, so both conditions are here */}
@@ -271,9 +273,10 @@ export function TransferDialog({
                         label={t.remove}
                         disabled={!currentSecondary || oldPrimaryToSecondary}
                       />
-                    </RadioGroup>
+                    </AppRadioGroup>
                   )}
                 />
+                {errors.secondaryAction && <FormHelperText>{errors.secondaryAction.message}</FormHelperText>}
               </FormControl>
 
               {secondaryAction === 'change' && !oldPrimaryToSecondary && (

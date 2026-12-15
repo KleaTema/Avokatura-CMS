@@ -7,9 +7,10 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  FormControl,
+  FormHelperText,
   FormLabel,
   Radio,
-  RadioGroup,
   Stack,
   TextField,
 } from '@mui/material'
@@ -21,6 +22,7 @@ import { OptionPicker } from '../../components/OptionPicker'
 import { useAdminOffices, useAdminRoles, useCreateUser } from '../../features/admin/api'
 import { sq } from '../../i18n/sq'
 import { problemCode, problemMessage } from '../../lib/problem'
+import { AppRadioGroup } from '../../components/ui/AppRadioGroup'
 
 const t = sq.adminUsers
 
@@ -32,12 +34,14 @@ const schema = z
     email: z.string().trim().max(254, t.validation.emailInvalid).email(t.validation.emailInvalid),
     firstName: z.string().trim().min(1, t.validation.firstNameRequired).max(100, t.validation.firstNameRequired),
     lastName: z.string().trim().min(1, t.validation.lastNameRequired).max(100, t.validation.lastNameRequired),
-    organizationType: z.enum(['office', 'institution']),
+    organizationType: z.enum(['office', 'institution']).or(z.literal('')),
     officeId: z.string(),
     role: z.string(),
     institutionId: z.string(),
   })
   .superRefine((v, ctx) => {
+    if (v.organizationType === '')
+      ctx.addIssue({ code: 'custom', path: ['organizationType'], message: sq.common.chooseOption })
     if (v.organizationType === 'office' && !v.officeId)
       ctx.addIssue({
         code: 'custom',
@@ -171,13 +175,21 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
               name="organizationType"
               control={control}
               render={({ field }) => (
-                <div>
+                <FormControl error={!!errors.organizationType}>
                   <FormLabel id="org-type-label">{t.create.organizationType}</FormLabel>
-                  <RadioGroup {...field} row aria-labelledby="org-type-label">
+                  <AppRadioGroup
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    row
+                    aria-labelledby="org-type-label"
+                  >
                     <FormControlLabel value="office" control={<Radio />} label={t.create.office} />
                     <FormControlLabel value="institution" control={<Radio />} label={t.create.institution} />
-                  </RadioGroup>
-                </div>
+                  </AppRadioGroup>
+                  {errors.organizationType && <FormHelperText>{errors.organizationType.message}</FormHelperText>}
+                </FormControl>
               )}
             />
             {organizationType === 'office' && (
@@ -213,7 +225,7 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
                   />
                 )}
               />
-            ) : (
+            ) : organizationType === 'institution' ? (
               <Controller
                 name="institutionId"
                 control={control}
@@ -231,7 +243,7 @@ export function UsersCreateDialog({ open, onClose }: { open: boolean; onClose: (
                   />
                 )}
               />
-            )}
+            ) : null}
           </Stack>
         </DialogContent>
         <DialogActions>

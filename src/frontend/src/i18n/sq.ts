@@ -509,6 +509,8 @@ export const sq = {
     } as Record<string, string>,
   },
   common: {
+    /** a radio group whose choice was taken back (AppRadioGroup) */
+    chooseOption: 'Zgjidhni një opsion.',
     cancel: 'Anulo',
     save: 'Ruaj',
     confirm: 'Konfirmo',

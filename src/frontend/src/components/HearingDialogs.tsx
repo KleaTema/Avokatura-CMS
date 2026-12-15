@@ -12,7 +12,6 @@ import {
   FormHelperText,
   FormLabel,
   Radio,
-  RadioGroup,
   Stack,
   Switch,
   TextField,
@@ -40,6 +39,7 @@ import { useSaveOutcome } from './caseData/useSaveOutcome'
 import { checkHearing } from './registration/registrationValues'
 import { AppSelect } from './ui/AppSelect'
 import { preventEnterSubmit, useFullScreenDialog } from './ui/dialog'
+import { AppRadioGroup } from './ui/AppRadioGroup'
 
 const t = sq.cases.hearings
 const MAX_DESCRIPTION = 4000
@@ -523,11 +523,11 @@ function CompleteHearingForm({
       </Typography>
       <FormControl component="fieldset" required error={!!errors.outcome}>
         <FormLabel component="legend">{t.outcome}</FormLabel>
-        <RadioGroup
+        <AppRadioGroup
           row
           value={result}
-          onChange={(e) => {
-            setResult(e.target.value)
+          onChange={(value) => {
+            setResult(value)
             setErrors((x) => ({ ...x, outcome: undefined }))
           }}
         >
@@ -539,7 +539,7 @@ function CompleteHearingForm({
               label={t.outcomes[o]}
             />
           ))}
-        </RadioGroup>
+        </AppRadioGroup>
         {errors.outcome && <FormHelperText>{errors.outcome}</FormHelperText>}
       </FormControl>
       <DescriptionField
