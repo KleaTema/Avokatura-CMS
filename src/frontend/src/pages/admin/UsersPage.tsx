@@ -34,7 +34,6 @@ import { UsersCreateDialog } from './UsersCreateDialog'
 import { UsersEditDialog } from './UsersEditDialog'
 import { UsersDeactivateDialog } from './UsersDeactivateDialog'
 import { UsersRolesDialog } from './UsersRolesDialog'
-import { UsersIdentitiesDialog } from './UsersIdentitiesDialog'
 
 const t = sq.adminUsers
 
@@ -92,7 +91,6 @@ export function UsersPage() {
     })
   const [rolesFor, setRolesFor] = useState<AdminUser | null>(null)
   const [editing, setEditing] = useState<AdminUser | null>(null)
-  const [identitiesFor, setIdentitiesFor] = useState<AdminUser | null>(null)
   const [deactivating, setDeactivating] = useState<AdminUser | null>(null)
 
   const rows = users.data?.items ?? []
@@ -187,9 +185,6 @@ export function UsersPage() {
                     <Button size="small" onClick={() => setRolesFor(u)} aria-label={`${t.roles.manage}: ${fullName}`}>
                       {t.roles.manage}
                     </Button>
-                    <Button size="small" onClick={() => setIdentitiesFor(u)} aria-label={`${t.identities.manage}: ${fullName}`}>
-                      {t.identities.manage}
-                    </Button>
                     {u.isActive ? (
                       <Button
                         size="small"
@@ -228,7 +223,6 @@ export function UsersPage() {
       </Dialog>
       {editing && <UsersEditDialog user={editing} onClose={() => setEditing(null)} />}
       {rolesFor && <UsersRolesDialog user={rolesFor} onClose={() => setRolesFor(null)} />}
-      {identitiesFor && <UsersIdentitiesDialog user={identitiesFor} onClose={() => setIdentitiesFor(null)} />}
       {deactivating && <UsersDeactivateDialog user={deactivating} onClose={() => setDeactivating(null)} />}
     </Box>
   )

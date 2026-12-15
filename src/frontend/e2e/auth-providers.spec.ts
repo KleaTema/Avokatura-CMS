@@ -95,8 +95,9 @@ test('the administrator sees a user\'s sign-in identities', async ({ page }) => 
   await login(page, USERS.admin)
   await page.goto('/admin/users')
   const row = page.getByRole('row').filter({ hasText: 'kryetar@ash.local' })
-  await row.getByRole('button', { name: /^Identitetet:/ }).click()
-  const dialog = page.getByRole('dialog', { name: /^Identitetet e hyrjes — / })
+  // the identities are a section of the "Ndrysho" dialog
+  await row.getByRole('button', { name: /^Ndrysho:/ }).click()
+  const dialog = page.getByRole('region', { name: 'Identitetet e hyrjes' })
   // the dev login links nothing: no provider account yet
   await expect(dialog.getByText('Përdoruesi nuk ka hyrë ende me asnjë ofrues.')).toBeVisible()
 })

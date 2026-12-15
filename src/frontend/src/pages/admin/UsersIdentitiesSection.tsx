@@ -1,5 +1,6 @@
 import {
   Alert,
+  Box,
   Button,
   Chip,
   CircularProgress,
@@ -10,6 +11,7 @@ import {
   List,
   ListItem,
   ListItemText,
+  Divider,
   Stack,
   TextField,
   Typography,
@@ -32,8 +34,9 @@ const t = sq.adminUsers.identities
  * Task 051: the user's sign-in accounts — one per provider at which they signed in (linked by e-mail at the first
  * login). "Shkëput" BLOCKS that one account (from the next request; never re-linked by e-mail), confirmed and
  * audited; "Lejo sërish" lifts the block with a reason. To shut the person out completely: deactivate the user.
+ * Shown as a section of the "Ndrysho" dialog (it is rarely needed, so it has no button of its own on each row).
  */
-export function UsersIdentitiesDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+export function UsersIdentitiesSection({ user }: { user: AdminUser }) {
   const identities = useUserIdentities(user.publicId)
   const unlink = useUnlinkIdentity()
   const allow = useAllowIdentity()
@@ -43,9 +46,12 @@ export function UsersIdentitiesDialog({ user, onClose }: { user: AdminUser; onCl
   const name = `${user.firstName} ${user.lastName}`
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="identities-title">
-      <DialogTitle id="identities-title">{t.title(name)}</DialogTitle>
-      <DialogContent>
+    <Box component="section" aria-labelledby="identities-title">
+      <Divider sx={{ mb: 2 }} />
+      <Typography id="identities-title" variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 0.5 }}>
+        {t.sectionTitle}
+      </Typography>
+      <Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           {t.hint}
         </Typography>
@@ -85,10 +91,7 @@ export function UsersIdentitiesDialog({ user, onClose }: { user: AdminUser; onCl
             </ListItem>
           ))}
         </List>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{sq.common.close}</Button>
-      </DialogActions>
+      </Box>
 
       <Dialog open={confirming !== null} onClose={() => setConfirming(null)} aria-labelledby="unlink-title">
         <DialogTitle id="unlink-title">{confirming ? t.confirm(confirming.provider, name) : ''}</DialogTitle>
@@ -151,6 +154,6 @@ export function UsersIdentitiesDialog({ user, onClose }: { user: AdminUser; onCl
           </Button>
         </DialogActions>
       </Dialog>
-    </Dialog>
+    </Box>
   )
 }

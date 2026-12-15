@@ -778,7 +778,7 @@ defendant, category, a recorded decision, and the ministry DELEGATED.
    - With `DevFeatures:HeaderAuth=true` or `Scanner:Mode=NoOp` → it refuses to start ("Development-only features…").
 3. **With a real tenant (when AKSHI sends the configuration, docs/deploy/identity.md):**
    - The login page shows one button per enabled provider. With one provider it goes straight to its page.
-   - Sign in with an e-mail an administrator created: you are in. *Administrimi → Përdoruesit → Identitetet* shows the
+   - Sign in with an e-mail an administrator created: you are in. *Administrimi → Përdoruesit → Ndrysho → Identitetet e hyrjes* shows the
      provider and "Lidhur më …".
    - Sign in with an e-mail nobody created → you stay out (401); no user appears.
    - Same person through the other provider → a second identity row.
@@ -799,7 +799,7 @@ defendant, category, a recorded decision, and the ministry DELEGATED.
    - In the header search, type quickly more than 60 searches in a minute → the message "Shumë kërkesa. Provoni pas pak.".
    - After a minute it works again; another user is not affected.
 8. **"Shkëput" / "Lejo sërish"** (needs a real provider):
-   - *Përdoruesit → Identitetet → Shkëput* on one account → that account cannot sign in any more ("E shkëputur më …").
+   - *Përdoruesit → Ndrysho → Identitetet e hyrjes → Shkëput* on one account → that account cannot sign in any more ("E shkëputur më …").
    - The user's other account still works.
    - "Lejo sërish" asks for a reason; afterwards the account signs in again.
 9. **Immediate effect:**

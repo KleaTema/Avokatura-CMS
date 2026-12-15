@@ -7,6 +7,7 @@ import { OptionPicker } from '../../components/OptionPicker'
 import { useAdminOffices, useUpdateUser, type AdminUser } from '../../features/admin/api'
 import { sq } from '../../i18n/sq'
 import { problemCode, problemMessage } from '../../lib/problem'
+import { UsersIdentitiesSection } from './UsersIdentitiesSection'
 
 const t = sq.adminUsers
 
@@ -90,7 +91,7 @@ export function UsersEditDialog({ user, onClose }: { user: AdminUser; onClose: (
     .map((o) => ({ value: o.publicId, label: o.name }))
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="edit-user-title">
+    <Dialog open onClose={onClose} fullWidth maxWidth="md" aria-labelledby="edit-user-title">
       <form onSubmit={onSubmit} noValidate>
         <DialogTitle id="edit-user-title">{t.edit.title(`${user.firstName} ${user.lastName}`)}</DialogTitle>
         <DialogContent>
@@ -137,6 +138,8 @@ export function UsersEditDialog({ user, onClose }: { user: AdminUser; onClose: (
             {isOfficeUser && officeId !== (user.office?.publicId ?? '') && Number(user.currentAssignments) > 0 && (
               <Alert severity="info">{t.edit.carried(Number(user.currentAssignments))}</Alert>
             )}
+            {/* task 051: the sign-in identities; their actions save on their own, not with "Ruaj" */}
+            <UsersIdentitiesSection user={user} />
           </Stack>
         </DialogContent>
         <DialogActions>

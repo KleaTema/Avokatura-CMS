@@ -881,8 +881,7 @@ export const sq = {
     },
     // task 051: the sign-in identities
     identities: {
-      manage: 'Identitetet',
-      title: (name: string) => `Identitetet e hyrjes — ${name}`,
+      sectionTitle: 'Identitetet e hyrjes',
       hint: 'Llogaritë me të cilat përdoruesi ka hyrë në sistem (një për çdo ofrues). Lidhen me email-in në hyrjen e parë.',
       none: 'Përdoruesi nuk ka hyrë ende me asnjë ofrues.',
       line: (email: string, linked: string, last: string) => `Email-i në lidhje: ${email} · Lidhur më: ${linked} · Hyrja e fundit: ${last}`,
